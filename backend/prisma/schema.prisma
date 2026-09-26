@@ -1,0 +1,121 @@
+// Borrador inicial — revisar entre los 3 antes de correr migrate.
+// Referencias a RF-xx son del documento de requerimientos (only-wear-requerimientos-tecnico.pdf).
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Rol {
+  CLIENTE
+  ADMINISTRADOR
+  VENDEDOR // fuera de alcance v1 (RNF-05: el modelo debe permitir agregarlo sin rediseño)
+}
+
+model Usuario {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String // RNF-03: se guarda hasheada, nunca en texto plano
+  nombre    String?
+  rol       Rol      @default(CLIENTE)
+  pedidos   Pedido[]
+  disenios  DisenioPersonalizado[]
+  createdAt DateTime @default(now())
+}
+
+// RF-01/03: catálogo de remeras de feria
+model Producto {
+  id          String          @id @default(uuid())
+  nombre      String
+  descripcion String?
+  imagenUrl   String?
+  visible     Boolean         @default(true) // RF-03/RF-16: ocultar sin borrar
+  talles      TalleProducto[]
+  createdAt   DateTime        @default(now())
+}
+
+enum Talle {
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+// RF-02: precio y stock configurables de forma independiente por talle
+model TalleProducto {
+  id         String @id @default(uuid())
+  producto   Producto @relation(fields: [productoId], references: [id])
+  productoId String
+  talle      Talle
+  precio     Decimal @db.Decimal(10, 2)
+  stock      Int     @default(0)
+
+  @@unique([productoId, talle])
+}
+
+// RF-04/05/06/07: diseño que arma el cliente en el personalizador
+model DisenioPersonalizado {
+  id          String   @id @default(uuid())
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id])
+  usuarioId   String
+  imagenUrl   String
+  posicionX   Float
+  posicionY   Float
+  escala      Float
+  talle       Talle
+  precio      Decimal  @db.Decimal(10, 2) // depende del talle (RN-01)
+  createdAt   DateTime @default(now())
+}
+
+enum EstadoPedido {
+  PENDIENTE
+  PAGADO
+  EN_PRODUCCION
+  ENVIADO
+  ENTREGADO
+}
+
+enum MetodoPago {
+  MERCADO_PAGO
+  EFECTIVO
+}
+
+enum TipoEntrega {
+  ENCUENTRO_LOCAL // RN-02: efectivo solo con encuentro local en zona Resistencia
+  ENVIO_EN_EL_DIA // RN-03: solo dentro de zona de cobertura
+}
+
+// RF-10 a RF-15: carrito/pedido mixto (catálogo + a medida) con estado y método de pago
+model Pedido {
+  id          String       @id @default(uuid())
+  usuario     Usuario      @relation(fields: [usuarioId], references: [id])
+  usuarioId   String
+  items       ItemPedido[]
+  estado      EstadoPedido @default(PENDIENTE)
+  metodoPago  MetodoPago
+  tipoEntrega TipoEntrega
+  total       Decimal      @db.Decimal(10, 2)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+enum TipoItem {
+  CATALOGO
+  PERSONALIZADO
+}
+
+// Un item de pedido apunta a UNO de los dos: un talle de catálogo o un diseño personalizado
+model ItemPedido {
+  id                     String   @id @default(uuid())
+  pedido                 Pedido   @relation(fields: [pedidoId], references: [id])
+  pedidoId               String
+  tipo                   TipoItem
+  talleProductoId        String?
+  disenioPersonalizadoId String?
+  cantidad               Int      @default(1)
+  precioUnitario         Decimal  @db.Decimal(10, 2)
+}
