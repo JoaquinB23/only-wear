@@ -1,34 +1,46 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import { Rol } from '@prisma/client';
+import { Roles } from '../common/decorators/roles.decorator';
+import { FilterOrdersDto } from './dto/filter-orders.dto';
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { OrdersService } from './orders.service';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateOrderDto } from './dto/update-order.dto';
 
 @Controller('orders')
+@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  @Post()
-  create(@Body() createOrderDto: CreateOrderDto) {
-    return this.ordersService.create(createOrderDto);
-  }
-
   @Get()
-  findAll() {
-    return this.ordersService.findAll();
+  @Roles(Rol.ADMINISTRADOR)
+  findAll(@Query() filters: FilterOrdersDto) {
+    // TODO(auth): Apply the JWT roles guard when the auth module is ready.
+    return this.ordersService.findAll(filters.estado);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.ordersService.findOne(+id);
+  @Roles(Rol.ADMINISTRADOR)
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    // TODO(auth): Apply the JWT roles guard when the auth module is ready.
+    return this.ordersService.findOne(id);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateOrderDto: UpdateOrderDto) {
-    return this.ordersService.update(+id, updateOrderDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.ordersService.remove(+id);
+  @Patch(':id/status')
+  @Roles(Rol.ADMINISTRADOR)
+  updateStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateOrderStatusDto,
+  ) {
+    // TODO(auth): Apply the JWT roles guard when the auth module is ready.
+    return this.ordersService.updateStatus(id, dto.estado);
   }
 }
