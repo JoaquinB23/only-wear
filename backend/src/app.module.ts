@@ -6,9 +6,11 @@ import { CatalogModule } from './catalog/catalog.module';
 import { OrdersModule } from './orders/orders.module';
 import { CartModule } from './cart/cart.module';
 import { PaymentsModule } from './payments/payments.module';
+import { PrismaModule } from './prisma/prisma.module';
+
 
 @Module({
-  imports: [AuthModule, CatalogModule, OrdersModule, CartModule, PaymentsModule],
+  imports: [AuthModule, CatalogModule, OrdersModule, CartModule, PaymentsModule, PrismaModule],
   controllers: [AppController],
   providers: [AppService],
 })
