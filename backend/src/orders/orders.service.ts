@@ -1,26 +1,88 @@
-import { Injectable } from '@nestjs/common';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateOrderDto } from './dto/update-order.dto';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { EstadoPedido } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class OrdersService {
-  create(createOrderDto: CreateOrderDto) {
-    return 'This action adds a new order';
+  private readonly allowedTransitions: Record<EstadoPedido, EstadoPedido[]> = {
+    [EstadoPedido.PENDIENTE]: [EstadoPedido.PAGADO],
+    [EstadoPedido.PAGADO]: [EstadoPedido.EN_PRODUCCION, EstadoPedido.ENVIADO],
+    [EstadoPedido.EN_PRODUCCION]: [EstadoPedido.ENVIADO],
+    [EstadoPedido.ENVIADO]: [EstadoPedido.ENTREGADO],
+    [EstadoPedido.ENTREGADO]: [],
+  };
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  findAll(estado?: EstadoPedido) {
+    // TODO(orders/cart): ItemPedido IDs remain scalar references until their relations are coordinated.
+    return this.prisma.pedido.findMany({
+      ...(estado && { where: { estado } }),
+      include: { items: true },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
-  findAll() {
-    return `This action returns all orders`;
+  async findOne(id: string) {
+    // TODO(orders/cart): ItemPedido IDs remain scalar references until their relations are coordinated.
+    const pedido = await this.prisma.pedido.findUnique({
+      where: { id },
+      include: { items: true },
+    });
+
+    if (!pedido) {
+      throw new NotFoundException(`No se encontró el pedido ${id}.`);
+    }
+
+    return pedido;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} order`;
-  }
+  async updateStatus(id: string, nextStatus: EstadoPedido) {
+    const pedido = await this.prisma.pedido.findUnique({
+      where: { id },
+      select: { id: true, estado: true },
+    });
 
-  update(id: number, updateOrderDto: UpdateOrderDto) {
-    return `This action updates a #${id} order`;
-  }
+    if (!pedido) {
+      throw new NotFoundException(`No se encontró el pedido ${id}.`);
+    }
 
-  remove(id: number) {
-    return `This action removes a #${id} order`;
+    if (pedido.estado === nextStatus) {
+      return this.findOne(id);
+    }
+
+    if (
+      nextStatus === EstadoPedido.ENVIADO &&
+      pedido.estado !== EstadoPedido.PAGADO &&
+      pedido.estado !== EstadoPedido.EN_PRODUCCION
+    ) {
+      throw new BadRequestException(
+        'Un pedido solo puede pasar a ENVIADO desde PAGADO o EN_PRODUCCION.',
+      );
+    }
+
+    if (!this.allowedTransitions[pedido.estado].includes(nextStatus)) {
+      throw new BadRequestException(
+        `Transición de estado no permitida: ${pedido.estado} → ${nextStatus}.`,
+      );
+    }
+
+    const result = await this.prisma.pedido.updateMany({
+      where: { id, estado: pedido.estado },
+      data: { estado: nextStatus },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException(
+        'El estado del pedido cambió concurrentemente; recargá el pedido e intentá de nuevo.',
+      );
+    }
+
+    return this.findOne(id);
   }
 }
