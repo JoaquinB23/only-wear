@@ -29,6 +29,11 @@ body {
   gap: 0.75rem;
 }
 
+.header a {
+  margin-left: auto;
+  color: white;
+}
+
 .badge {
   background-color: #3b82f6;
   font-size: 0.75rem;
