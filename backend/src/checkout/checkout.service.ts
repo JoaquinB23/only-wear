@@ -1,0 +1,126 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { MetodoPago, Prisma, TipoEntrega, TipoItem } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { ZONA_COBERTURA, normalizar } from './checkout.constants';
+import { CreateCheckoutDto } from './dto/create-checkout.dto';
+
+interface Linea {
+  tipo: TipoItem;
+  talleProductoId?: string;
+  disenioPersonalizadoId?: string;
+  cantidad: number;
+  precioUnitario: Prisma.Decimal;
+}
+
+@Injectable()
+export class CheckoutService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async crearPedido(usuarioId: string, dto: CreateCheckoutDto) {
+    this.validarEntregaYPago(dto);
+
+    const direccionEntrega = [dto.direccion?.trim(), dto.localidad.trim()]
+      .filter(Boolean)
+      .join(', ');
+
+    // Todo o nada: si falla un ítem (sin stock, inexistente), no queda nada a medias
+    return this.prisma.$transaction(async (tx) => {
+      const lineas: Linea[] = [];
+
+      for (const item of dto.items) {
+        if (item.tipo === TipoItem.CATALOGO) {
+          const talle = await tx.talleProducto.findUnique({
+            where: { id: item.talleProductoId! },
+            include: { producto: true },
+          });
+          if (!talle || !talle.producto.visible) {
+            throw new NotFoundException('El producto o talle seleccionado no está disponible');
+          }
+
+          // Descuento condicional: evita vender de más si dos compras llegan a la vez
+          const reservado = await tx.talleProducto.updateMany({
+            where: { id: talle.id, stock: { gte: item.cantidad } },
+            data: { stock: { decrement: item.cantidad } },
+          });
+          if (reservado.count === 0) {
+            throw new BadRequestException(
+              `Stock insuficiente para "${talle.producto.nombre}" talle ${talle.talle}`,
+            );
+          }
+
+          lineas.push({
+            tipo: TipoItem.CATALOGO,
+            talleProductoId: talle.id,
+            cantidad: item.cantidad,
+            precioUnitario: talle.precio, // precio del servidor, nunca el del cliente
+          });
+        } else {
+          const diseno = await tx.disenioPersonalizado.findUnique({
+            where: { id: item.disenioPersonalizadoId! },
+          });
+          if (!diseno || diseno.usuarioId !== usuarioId) {
+            throw new NotFoundException('Diseño personalizado no encontrado');
+          }
+
+          lineas.push({
+            tipo: TipoItem.PERSONALIZADO,
+            disenioPersonalizadoId: diseno.id,
+            cantidad: item.cantidad,
+            precioUnitario: diseno.precio,
+          });
+        }
+      }
+
+      const total = lineas.reduce(
+        (acc, l) => acc.add(l.precioUnitario.mul(l.cantidad)),
+        new Prisma.Decimal(0),
+      );
+
+      const pedido = await tx.pedido.create({
+        data: {
+          usuarioId,
+          metodoPago: dto.metodoPago,
+          tipoEntrega: dto.tipoEntrega,
+          direccionEntrega,
+          total,
+        },
+      });
+
+      await tx.itemPedido.createMany({
+        data: lineas.map((l) => ({ pedidoId: pedido.id, ...l })),
+      });
+
+      return tx.pedido.findUnique({
+        where: { id: pedido.id },
+        include: { items: true },
+      });
+    });
+  }
+
+  // RN-02 y RN-03
+  private validarEntregaYPago(dto: CreateCheckoutDto) {
+    const enZona = ZONA_COBERTURA.includes(normalizar(dto.localidad));
+
+    if (dto.metodoPago === MetodoPago.EFECTIVO) {
+      if (dto.tipoEntrega !== TipoEntrega.ENCUENTRO_LOCAL) {
+        throw new BadRequestException('El pago en efectivo solo aplica con encuentro local');
+      }
+      if (!enZona) {
+        throw new BadRequestException(
+          'El pago en efectivo solo está disponible dentro de la zona de Resistencia',
+        );
+      }
+    }
+
+    if (dto.tipoEntrega === TipoEntrega.ENVIO_EN_EL_DIA) {
+      if (!enZona) {
+        throw new BadRequestException(
+          'El envío en el día solo está disponible dentro de la zona de Resistencia',
+        );
+      }
+      if (!dto.direccion?.trim()) {
+        throw new BadRequestException('La dirección es obligatoria para el envío en el día');
+      }
+    }
+  }
+}
