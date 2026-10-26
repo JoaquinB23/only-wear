@@ -6,9 +6,10 @@
     "organization": null,
     "repositoryId": null,
     "repositoryName": null,
-    "createdAt": "2026-09-27T16:25:42.558Z",
-    "updatedAt": "2026-09-27T16:25:42.558Z",
+    "createdAt": "2026-10-24T20:04:38.793Z",
+    "updatedAt": "2026-10-24T20:04:38.793Z",
     "languages": [
+      "CSS",
       "Dockerfile",
       "JSON",
       "Javascript",
@@ -364,6 +365,9 @@
           "patternId": "Semgrep_javascript.passport-jwt.security.passport-hardcode.hardcoded-passport-secret"
         },
         {
+          "patternId": "Semgrep_javascript.react.correctness.hooks.set-state-no-op.calling-set-state-on-current-state"
+        },
+        {
           "patternId": "Semgrep_json.aws.security.public-s3-bucket.public-s3-bucket"
         },
         {
@@ -403,6 +407,45 @@
           "patternId": "Semgrep_typescript.nestjs.security.audit.nestjs-open-redirect.nestjs-open-redirect"
         },
         {
+          "patternId": "Semgrep_typescript.react.best-practice.define-styled-components-on-module-level.define-styled-components-on-module-level"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.best-practice.react-find-dom.react-find-dom"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.best-practice.react-legacy-component.react-legacy-component"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.best-practice.react-props-in-state.react-props-in-state"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.best-practice.react-props-spreading.react-props-spreading"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.audit.react-href-var.react-href-var"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.audit.react-jwt-decoded-property.react-jwt-decoded-property"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.audit.react-jwt-in-localstorage.react-jwt-in-localstorage"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.audit.react-unsanitized-property.react-unsanitized-property"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.react-insecure-request.react-insecure-request"
+        },
+        {
+          "patternId": "Semgrep_typescript.react.security.react-markdown-insecure-html.react-markdown-insecure-html"
+        },
+        {
           "patternId": "Semgrep_yaml.argo.security.argo-workflow-parameter-command-injection.argo-workflow-parameter-command-injection"
         },
         {
@@ -416,6 +459,275 @@
         },
         {
           "patternId": "Semgrep_yaml_spring_rule-SpringActuatorFullyEnabled"
+        }
+      ]
+    },
+    {
+      "toolId": "Stylelint",
+      "patterns": [
+        {
+          "patternId": "Stylelint_alpha-value-notation"
+        },
+        {
+          "patternId": "Stylelint_at-rule-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_at-rule-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_at-rule-empty-line-before"
+        },
+        {
+          "patternId": "Stylelint_at-rule-no-vendor-prefix"
+        },
+        {
+          "patternId": "Stylelint_at-rule-property-required-list"
+        },
+        {
+          "patternId": "Stylelint_color-function-notation"
+        },
+        {
+          "patternId": "Stylelint_color-hex-alpha"
+        },
+        {
+          "patternId": "Stylelint_color-hex-length"
+        },
+        {
+          "patternId": "Stylelint_color-named"
+        },
+        {
+          "patternId": "Stylelint_color-no-hex"
+        },
+        {
+          "patternId": "Stylelint_comment-empty-line-before"
+        },
+        {
+          "patternId": "Stylelint_comment-pattern"
+        },
+        {
+          "patternId": "Stylelint_comment-whitespace-inside"
+        },
+        {
+          "patternId": "Stylelint_comment-word-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_custom-media-pattern"
+        },
+        {
+          "patternId": "Stylelint_custom-property-empty-line-before"
+        },
+        {
+          "patternId": "Stylelint_custom-property-pattern"
+        },
+        {
+          "patternId": "Stylelint_declaration-block-no-redundant-longhand-properties"
+        },
+        {
+          "patternId": "Stylelint_declaration-block-single-line-max-declarations"
+        },
+        {
+          "patternId": "Stylelint_declaration-empty-line-before"
+        },
+        {
+          "patternId": "Stylelint_declaration-no-important"
+        },
+        {
+          "patternId": "Stylelint_declaration-property-max-values"
+        },
+        {
+          "patternId": "Stylelint_declaration-property-unit-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_declaration-property-unit-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_declaration-property-value-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_declaration-property-value-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_font-family-name-quotes"
+        },
+        {
+          "patternId": "Stylelint_font-weight-notation"
+        },
+        {
+          "patternId": "Stylelint_function-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_function-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_function-name-case"
+        },
+        {
+          "patternId": "Stylelint_function-url-no-scheme-relative"
+        },
+        {
+          "patternId": "Stylelint_function-url-quotes"
+        },
+        {
+          "patternId": "Stylelint_function-url-scheme-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_function-url-scheme-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_hue-degree-notation"
+        },
+        {
+          "patternId": "Stylelint_import-notation"
+        },
+        {
+          "patternId": "Stylelint_keyframe-selector-notation"
+        },
+        {
+          "patternId": "Stylelint_keyframes-name-pattern"
+        },
+        {
+          "patternId": "Stylelint_length-zero-no-unit"
+        },
+        {
+          "patternId": "Stylelint_max-nesting-depth"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-no-vendor-prefix"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-unit-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-value-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_media-feature-range-notation"
+        },
+        {
+          "patternId": "Stylelint_number-max-precision"
+        },
+        {
+          "patternId": "Stylelint_property-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_property-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_property-no-vendor-prefix"
+        },
+        {
+          "patternId": "Stylelint_rule-empty-line-before"
+        },
+        {
+          "patternId": "Stylelint_rule-selector-property-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-attribute-name-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-attribute-operator-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-attribute-operator-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-attribute-quotes"
+        },
+        {
+          "patternId": "Stylelint_selector-class-pattern"
+        },
+        {
+          "patternId": "Stylelint_selector-combinator-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-combinator-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-id-pattern"
+        },
+        {
+          "patternId": "Stylelint_selector-max-attribute"
+        },
+        {
+          "patternId": "Stylelint_selector-max-class"
+        },
+        {
+          "patternId": "Stylelint_selector-max-combinators"
+        },
+        {
+          "patternId": "Stylelint_selector-max-compound-selectors"
+        },
+        {
+          "patternId": "Stylelint_selector-max-id"
+        },
+        {
+          "patternId": "Stylelint_selector-max-pseudo-class"
+        },
+        {
+          "patternId": "Stylelint_selector-max-specificity"
+        },
+        {
+          "patternId": "Stylelint_selector-max-type"
+        },
+        {
+          "patternId": "Stylelint_selector-max-universal"
+        },
+        {
+          "patternId": "Stylelint_selector-nested-pattern"
+        },
+        {
+          "patternId": "Stylelint_selector-no-qualifying-type"
+        },
+        {
+          "patternId": "Stylelint_selector-not-notation"
+        },
+        {
+          "patternId": "Stylelint_selector-no-vendor-prefix"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-class-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-class-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-element-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-element-colon-notation"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-element-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-type-case"
+        },
+        {
+          "patternId": "Stylelint_shorthand-property-no-redundant-values"
+        },
+        {
+          "patternId": "Stylelint_time-min-milliseconds"
+        },
+        {
+          "patternId": "Stylelint_unit-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_unit-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_value-keyword-case"
+        },
+        {
+          "patternId": "Stylelint_value-no-vendor-prefix"
         }
       ]
     },
@@ -986,6 +1298,114 @@
           "patternId": "ESLint9_jest_valid-title"
         },
         {
+          "patternId": "ESLint9_jsx-a11y_alt-text"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_anchor-ambiguous-text"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_anchor-has-content"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_anchor-is-valid"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_aria-activedescendant-has-tabindex"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_aria-props"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_aria-proptypes"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_aria-role"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_aria-unsupported-elements"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_autocomplete-valid"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_click-events-have-key-events"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_control-has-associated-label"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_heading-has-content"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_html-has-lang"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_iframe-has-title"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_img-redundant-alt"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_interactive-supports-focus"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_label-has-associated-control"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_lang"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_media-has-caption"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_mouse-events-have-key-events"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-access-key"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-aria-hidden-on-focusable"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-autofocus"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-distracting-elements"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-interactive-element-to-noninteractive-role"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-noninteractive-element-interactions"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-noninteractive-element-to-interactive-role"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-noninteractive-tabindex"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-redundant-roles"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_no-static-element-interactions"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_prefer-tag-over-role"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_role-has-required-aria-props"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_role-supports-aria-props"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_scope"
+        },
+        {
+          "patternId": "ESLint9_jsx-a11y_tabindex-no-positive"
+        },
+        {
           "patternId": "ESLint9_no-async-promise-executor"
         },
         {
@@ -1151,6 +1571,414 @@
           "patternId": "ESLint9_no-with"
         },
         {
+          "patternId": "ESLint9_react_boolean-prop-naming"
+        },
+        {
+          "patternId": "ESLint9_react_button-has-type"
+        },
+        {
+          "patternId": "ESLint9_react_checked-requires-onchange-or-readonly"
+        },
+        {
+          "patternId": "ESLint9_react_default-props-match-prop-types"
+        },
+        {
+          "patternId": "ESLint9_react_destructuring-assignment"
+        },
+        {
+          "patternId": "ESLint9_react_display-name"
+        },
+        {
+          "patternId": "ESLint9_react_forbid-component-props"
+        },
+        {
+          "patternId": "ESLint9_react_forbid-dom-props"
+        },
+        {
+          "patternId": "ESLint9_react_forbid-elements"
+        },
+        {
+          "patternId": "ESLint9_react_forbid-foreign-prop-types"
+        },
+        {
+          "patternId": "ESLint9_react_forbid-prop-types"
+        },
+        {
+          "patternId": "ESLint9_react_forward-ref-uses-ref"
+        },
+        {
+          "patternId": "ESLint9_react_function-component-definition"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_capitalized-calls"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_config"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_error-boundaries"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_exhaustive-deps"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_exhaustive-effect-dependencies"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_fbt"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_gating"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_globals"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_hooks"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_immutability"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_incompatible-library"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_invariant"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_memo-dependencies"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_memoized-effect-dependencies"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_no-deriving-state-in-effects"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_preserve-manual-memoization"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_purity"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_refs"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_rules-of-hooks"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_rule-suppression"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_set-state-in-effect"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_set-state-in-render"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_static-components"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_syntax"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_todo"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_unsupported-syntax"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_use-memo"
+        },
+        {
+          "patternId": "ESLint9_react-hooks_void-use-memo"
+        },
+        {
+          "patternId": "ESLint9_react_hook-use-state"
+        },
+        {
+          "patternId": "ESLint9_react_iframe-missing-sandbox"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-boolean-value"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-child-element-spacing"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-closing-bracket-location"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-closing-tag-location"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-curly-brace-presence"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-curly-newline"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-curly-spacing"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-equals-spacing"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-filename-extension"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-first-prop-new-line"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-fragments"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-handler-names"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-indent"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-indent-props"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-key"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-max-depth"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-max-props-per-line"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-newline"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-bind"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-comment-textnodes"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-constructed-context-values"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-duplicate-props"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-leaked-render"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-literals"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-script-url"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-target-blank"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-undef"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-no-useless-fragment"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-one-expression-per-line"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-pascal-case"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-props-no-multi-spaces"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-props-no-spreading"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-props-no-spread-multi"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-sort-props"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-tag-spacing"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-uses-react"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-uses-vars"
+        },
+        {
+          "patternId": "ESLint9_react_jsx-wrap-multilines"
+        },
+        {
+          "patternId": "ESLint9_react_no-access-state-in-setstate"
+        },
+        {
+          "patternId": "ESLint9_react_no-adjacent-inline-elements"
+        },
+        {
+          "patternId": "ESLint9_react_no-array-index-key"
+        },
+        {
+          "patternId": "ESLint9_react_no-arrow-function-lifecycle"
+        },
+        {
+          "patternId": "ESLint9_react_no-children-prop"
+        },
+        {
+          "patternId": "ESLint9_react_no-danger"
+        },
+        {
+          "patternId": "ESLint9_react_no-danger-with-children"
+        },
+        {
+          "patternId": "ESLint9_react_no-deprecated"
+        },
+        {
+          "patternId": "ESLint9_react_no-did-mount-set-state"
+        },
+        {
+          "patternId": "ESLint9_react_no-did-update-set-state"
+        },
+        {
+          "patternId": "ESLint9_react_no-direct-mutation-state"
+        },
+        {
+          "patternId": "ESLint9_react_no-find-dom-node"
+        },
+        {
+          "patternId": "ESLint9_react_no-invalid-html-attribute"
+        },
+        {
+          "patternId": "ESLint9_react_no-is-mounted"
+        },
+        {
+          "patternId": "ESLint9_react_no-multi-comp"
+        },
+        {
+          "patternId": "ESLint9_react_no-namespace"
+        },
+        {
+          "patternId": "ESLint9_react_no-object-type-as-default-prop"
+        },
+        {
+          "patternId": "ESLint9_react_no-redundant-should-component-update"
+        },
+        {
+          "patternId": "ESLint9_react_no-render-return-value"
+        },
+        {
+          "patternId": "ESLint9_react_no-set-state"
+        },
+        {
+          "patternId": "ESLint9_react_no-string-refs"
+        },
+        {
+          "patternId": "ESLint9_react_no-this-in-sfc"
+        },
+        {
+          "patternId": "ESLint9_react_no-typos"
+        },
+        {
+          "patternId": "ESLint9_react_no-unescaped-entities"
+        },
+        {
+          "patternId": "ESLint9_react_no-unknown-property"
+        },
+        {
+          "patternId": "ESLint9_react_no-unsafe"
+        },
+        {
+          "patternId": "ESLint9_react_no-unstable-nested-components"
+        },
+        {
+          "patternId": "ESLint9_react_no-unused-class-component-methods"
+        },
+        {
+          "patternId": "ESLint9_react_no-unused-prop-types"
+        },
+        {
+          "patternId": "ESLint9_react_no-unused-state"
+        },
+        {
+          "patternId": "ESLint9_react_no-will-update-set-state"
+        },
+        {
+          "patternId": "ESLint9_react-perf_jsx-no-jsx-as-prop"
+        },
+        {
+          "patternId": "ESLint9_react-perf_jsx-no-new-array-as-prop"
+        },
+        {
+          "patternId": "ESLint9_react-perf_jsx-no-new-function-as-prop"
+        },
+        {
+          "patternId": "ESLint9_react-perf_jsx-no-new-object-as-prop"
+        },
+        {
+          "patternId": "ESLint9_react_prefer-es6-class"
+        },
+        {
+          "patternId": "ESLint9_react_prefer-exact-props"
+        },
+        {
+          "patternId": "ESLint9_react_prefer-read-only-props"
+        },
+        {
+          "patternId": "ESLint9_react_prefer-stateless-function"
+        },
+        {
+          "patternId": "ESLint9_react_prop-types"
+        },
+        {
+          "patternId": "ESLint9_react_react-in-jsx-scope"
+        },
+        {
+          "patternId": "ESLint9_react-redux_mapStateToProps-prefer-selectors"
+        },
+        {
+          "patternId": "ESLint9_react-redux_no-unused-prop-types"
+        },
+        {
+          "patternId": "ESLint9_react-redux_useSelector-prefer-selectors"
+        },
+        {
+          "patternId": "ESLint9_react_require-default-props"
+        },
+        {
+          "patternId": "ESLint9_react_require-optimization"
+        },
+        {
+          "patternId": "ESLint9_react_require-render-return"
+        },
+        {
+          "patternId": "ESLint9_react_self-closing-comp"
+        },
+        {
+          "patternId": "ESLint9_react_sort-comp"
+        },
+        {
+          "patternId": "ESLint9_react_sort-default-props"
+        },
+        {
+          "patternId": "ESLint9_react_sort-prop-types"
+        },
+        {
+          "patternId": "ESLint9_react_state-in-constructor"
+        },
+        {
+          "patternId": "ESLint9_react_static-property-placement"
+        },
+        {
+          "patternId": "ESLint9_react_style-prop-object"
+        },
+        {
+          "patternId": "ESLint9_react_void-dom-elements-no-children"
+        },
+        {
           "patternId": "ESLint9_require-yield"
         },
         {
@@ -1245,6 +2073,81 @@
         },
         {
           "patternId": "ESLint9_security-node_non-literal-reg-expr"
+        },
+        {
+          "patternId": "ESLint9_sonarjs_jsx-no-leaked-render"
+        },
+        {
+          "patternId": "ESLint9_sonarjs_no-hook-setter-in-body"
+        },
+        {
+          "patternId": "ESLint9_sonarjs_no-useless-react-setstate"
+        },
+        {
+          "patternId": "ESLint9_sonarjs_prefer-read-only-props"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-child-element-spacing"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-closing-bracket-location"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-closing-tag-location"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-curly-brace-presence"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-curly-newline"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-curly-spacing"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-equals-spacing"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-first-prop-new-line"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-function-call-newline"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-indent"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-indent-props"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-max-props-per-line"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-newline"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-one-expression-per-line"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-pascal-case"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-props-no-multi-spaces"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-quotes"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-self-closing-comp"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-sort-props"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-tag-spacing"
+        },
+        {
+          "patternId": "ESLint9_@stylistic_jsx-wrap-multilines"
         },
         {
           "patternId": "ESLint9_@typescript-eslint_adjacent-overload-signatures"

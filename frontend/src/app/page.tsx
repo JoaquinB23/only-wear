@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, FabricImage } from 'fabric';
@@ -155,7 +155,11 @@ export default function Personalizador() {
               <span className="step-num">2</span> Selecciona tu Talle
             </label>
             <div className="size-selector">
-              {(Object.keys(PRECIOS_POR_TALLE) as Array<keyof typeof PRECIOS_POR_TALLE>).map((talle) => (
+              {(
+                Object.keys(PRECIOS_POR_TALLE) as Array<
+                  keyof typeof PRECIOS_POR_TALLE
+                >
+              ).map((talle) => (
                 <button
                   key={talle}
                   type="button"
@@ -178,7 +182,7 @@ export default function Personalizador() {
               <span className="price-tag-sub">Talle {talleSeleccionado}</span>
             </div>
             <span className="price-value">
-              ${PRECIOS_POR_TALLE[talleSeleccionado].toLocaleString('es-AR')}
+              ${PRECIOS_POR_TALLE[talleSeleccionado].toLocaleString("es-AR")}
             </span>
           </div>
 
