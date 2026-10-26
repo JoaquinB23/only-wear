@@ -7,6 +7,11 @@ import Footer from '../components/Footer';
 export const metadata: Metadata = {
   title: 'Only-Wear | Tienda & Diseñador de Moda',
   description: 'Plataforma e-commerce de ropa y personalización de prendas a medida',
+  icons: {
+    icon: '/favicon.ico',
+    shortcut: '/favicon.ico',
+    apple: '/icon.png',
+  },
 };
 
 export default function RootLayout({

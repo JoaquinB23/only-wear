@@ -23,9 +23,9 @@ interface Producto {
 const PRODUCTOS_MOCK: Producto[] = [
   {
     id: 'mock-1',
-    nombre: 'Remera Classic Heavyweight',
-    descripcion: 'Algodón peinado 24/1 premium. Corte unisex estándar.',
-    imagenUrl: 'https://i.imgur.com/Qbjm228.png',
+    nombre: 'Remera Classic Heavyweight (Black)',
+    descripcion: 'Algodón peinado 24/1 premium. Corte unisex estándar en negro intenso.',
+    imagenUrl: '/img/catalog-black.png',
     talles: [
       { id: 't1-s', talle: 'S', precio: 12000, stock: 15 },
       { id: 't1-m', talle: 'M', precio: 12500, stock: 20 },
@@ -35,9 +35,9 @@ const PRODUCTOS_MOCK: Producto[] = [
   },
   {
     id: 'mock-2',
-    nombre: 'Remera Oversize Streetwear',
-    descripcion: 'Hombros caídos, cuello cerrado ribeteado. Estilo urbano.',
-    imagenUrl: 'https://i.imgur.com/Qbjm228.png',
+    nombre: 'Remera Oversize Street Graphic (Forest)',
+    descripcion: 'Hombros caídos, cuello cerrado ribeteado. Estampado urbano The Boston.',
+    imagenUrl: '/img/catalog-green.png',
     talles: [
       { id: 't2-m', talle: 'M', precio: 14000, stock: 10 },
       { id: 't2-l', talle: 'L', precio: 14500, stock: 14 },
@@ -47,9 +47,9 @@ const PRODUCTOS_MOCK: Producto[] = [
   },
   {
     id: 'mock-3',
-    nombre: 'Remera Acid Washed Vintage',
-    descripcion: 'Lavado artesanal con efecto desgastado único en cada pieza.',
-    imagenUrl: 'https://i.imgur.com/Qbjm228.png',
+    nombre: 'Remera Acid Washed Vintage (Grey)',
+    descripcion: 'Lavado artesanal con efecto desgastado mineral único en cada pieza.',
+    imagenUrl: '/img/catalog-vintage.png',
     talles: [
       { id: 't3-s', talle: 'S', precio: 15000, stock: 6 },
       { id: 't3-m', talle: 'M', precio: 15500, stock: 11 },

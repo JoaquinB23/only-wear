@@ -18,8 +18,11 @@ export default function Navbar() {
       <div className="navbar-container">
         {/* Logo */}
         <Link href="/" className="navbar-logo">
+          <div className="logo-img-wrapper">
+            <img src="/img/logo.png" alt="Only-Wear Digital Apparel" className="navbar-logo-img" />
+          </div>
           <span className="logo-text">ONLY<span className="logo-accent">WEAR</span></span>
-          <span className="badge">Beta</span>
+          <span className="badge-neon">2D Studio</span>
         </Link>
 
         {/* Navegación central */}
