@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import Navbar from '../components/Navbar';
+import CartDrawer from '../components/CartDrawer';
+import Footer from '../components/Footer';
 
 export const metadata: Metadata = {
   title: 'Only-Wear | Tienda & Diseñador de Moda',
@@ -13,7 +16,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>
+        <Navbar />
+        <div className="page-wrapper">{children}</div>
+        <CartDrawer />
+        <Footer />
+      </body>
     </html>
   );
 }
