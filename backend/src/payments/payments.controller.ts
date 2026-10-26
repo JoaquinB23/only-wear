@@ -1,7 +1,48 @@
-import { Controller } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CreatePreferenceDto } from './dto/create-preference.dto';
 import { PaymentsService } from './payments.service';
 
+interface MpWebhookBody {
+  type?: string;
+  data?: { id?: string | number };
+}
+
+@ApiTags('payments')
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
+
+  // Devuelve el link de Checkout Pro al que hay que redirigir al cliente
+  @Post('preference')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  crearPreferencia(
+    @Req() req: { user: { userId: string } },
+    @Body() dto: CreatePreferenceDto,
+  ) {
+    return this.paymentsService.crearPreferencia(req.user.userId, dto.pedidoId);
+  }
+
+  // Lo llama Mercado Pago (sin JWT). Acepta el formato del body y el de query string.
+  @Post('webhook')
+  @HttpCode(200)
+  async webhook(@Body() body: MpWebhookBody, @Query() query: Record<string, string>) {
+    const tipo = body?.type ?? query.type ?? query.topic;
+    const paymentId = body?.data?.id ?? query['data.id'] ?? query.id;
+    await this.paymentsService.procesarNotificacion(
+      tipo,
+      paymentId !== undefined ? String(paymentId) : undefined,
+    );
+    return { received: true };
+  }
+
+  // Alternativa al webhook: el frontend la llama al volver de Mercado Pago con el payment_id
+  @Get('sync')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  sincronizar(@Req() req: { user: { userId: string } }, @Query('paymentId') paymentId: string) {
+    return this.paymentsService.sincronizarPago(paymentId, req.user.userId);
+  }
 }
