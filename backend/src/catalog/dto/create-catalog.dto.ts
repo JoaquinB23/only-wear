@@ -5,8 +5,8 @@ import {
   IsBoolean,
   IsNotEmpty,
   IsOptional,
+  Matches,
   IsString,
-  IsUrl,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -23,7 +23,12 @@ export class CreateCatalogDto {
   descripcion?: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsString()
+  @MaxLength(2_500_000)
+  @Matches(
+    /^(?:https?:\/\/[^\s]+|data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2})$/i,
+    { message: 'imagenUrl debe ser una URL o una imagen JPEG válida.' },
+  )
   imagenUrl?: string;
 
   @IsOptional()

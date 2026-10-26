@@ -1,197 +1,238 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useCartStore } from '../../store/useCartStore';
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowRight, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { apiService } from "@/services/api";
+import { toStoreProduct } from "@/lib/catalog-products";
+import type { DemoProduct } from "@/lib/demo-store";
+import { formatARS } from "@/components/admin-shell";
 
-interface Talle {
-  id: string;
-  talle: string;
-  precio: number;
-  stock: number;
+function priceRange(product: DemoProduct): { min: number; max: number } {
+  return {
+    min: Math.min(...product.sizes.map((size) => size.price)),
+    max: Math.max(...product.sizes.map((size) => size.price)),
+  };
 }
 
-interface Producto {
-  id: string;
-  nombre: string;
-  descripcion?: string;
-  imagenUrl?: string;
-  talles: Talle[];
-}
+export default function CatalogPage() {
+  const [products, setProducts] = useState<DemoProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [search, setSearch] = useState("");
+  const [sizeFilter, setSizeFilter] = useState("");
+  const [minimum, setMinimum] = useState("");
+  const [maximum, setMaximum] = useState("");
+  const [category, setCategory] = useState("Todo");
 
-// Productos iniciales de respaldo por si la base de datos aún no tiene carga
-const PRODUCTOS_MOCK: Producto[] = [
-  {
-    id: 'mock-1',
-    nombre: 'Remera Classic Heavyweight',
-    descripcion: 'Algodón peinado 24/1 premium. Corte unisex estándar.',
-    imagenUrl: 'https://i.imgur.com/Qbjm228.png',
-    talles: [
-      { id: 't1-s', talle: 'S', precio: 12000, stock: 15 },
-      { id: 't1-m', talle: 'M', precio: 12500, stock: 20 },
-      { id: 't1-l', talle: 'L', precio: 13000, stock: 12 },
-      { id: 't1-xl', talle: 'XL', precio: 13500, stock: 8 },
-    ],
-  },
-  {
-    id: 'mock-2',
-    nombre: 'Remera Oversize Streetwear',
-    descripcion: 'Hombros caídos, cuello cerrado ribeteado. Estilo urbano.',
-    imagenUrl: 'https://i.imgur.com/Qbjm228.png',
-    talles: [
-      { id: 't2-m', talle: 'M', precio: 14000, stock: 10 },
-      { id: 't2-l', talle: 'L', precio: 14500, stock: 14 },
-      { id: 't2-xl', talle: 'XL', precio: 15000, stock: 9 },
-      { id: 't2-xxl', talle: 'XXL', precio: 15500, stock: 5 },
-    ],
-  },
-  {
-    id: 'mock-3',
-    nombre: 'Remera Acid Washed Vintage',
-    descripcion: 'Lavado artesanal con efecto desgastado único en cada pieza.',
-    imagenUrl: 'https://i.imgur.com/Qbjm228.png',
-    talles: [
-      { id: 't3-s', talle: 'S', precio: 15000, stock: 6 },
-      { id: 't3-m', talle: 'M', precio: 15500, stock: 11 },
-      { id: 't3-l', talle: 'L', precio: 16000, stock: 15 },
-    ],
-  },
-];
-
-export default function CatalogoPage() {
-  const [productos, setProductos] = useState<Producto[]>(PRODUCTOS_MOCK);
-  const [loading, setLoading] = useState(true);
-  const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
-  const addItem = useCartStore((state) => state.addItem);
-
-  useEffect(() => {
-    const fetchCatalog = async () => {
-      try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const res = await fetch(`${apiUrl}/catalog`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setProductos(data);
-          }
-        }
-      } catch (err) {
-        console.warn('Usando catálogo inicial local mientras el backend no tiene productos cargados.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCatalog();
+  const loadProducts = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError("");
+    try {
+      const data = await apiService.getProductos();
+      setProducts(data.map(toStoreProduct));
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "No se pudo conectar con el catálogo.");
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
-  const handleSelectSize = (productId: string, sizeName: string) => {
-    setSelectedSizes((prev) => ({
-      ...prev,
-      [productId]: sizeName,
-    }));
-  };
+  useEffect(() => {
+    void loadProducts();
+  }, [loadProducts]);
 
-  const handleAddToCart = (producto: Producto) => {
-    const chosenSize =
-      selectedSizes[producto.id] ||
-      (producto.talles.length > 0 ? producto.talles[0].talle : 'U');
+  const visibleProducts = products.filter((product) => product.visible);
+  const categories = ["Todo", ...Array.from(new Set(visibleProducts.map((product) => product.category)))];
+  const sizes = Array.from(new Set(visibleProducts.flatMap((product) => product.sizes.map((size) => size.label)))).sort();
 
-    const talleObj = producto.talles.find((t) => t.talle === chosenSize) || producto.talles[0];
-    const precio = talleObj ? talleObj.precio : 12000;
+  const filteredProducts = useMemo(() => {
+    const min = minimum === "" ? null : Number(minimum);
+    const max = maximum === "" ? null : Number(maximum);
 
-    addItem({
-      title: producto.nombre,
-      size: chosenSize,
-      price: precio,
-      quantity: 1,
-      image: producto.imagenUrl || 'https://i.imgur.com/Qbjm228.png',
-      isCustom: false,
+    return visibleProducts.filter((product) => {
+      if (!product.name.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es"))) return false;
+      if (category !== "Todo" && product.category !== category) return false;
+      return product.sizes.some((size) => {
+        if (sizeFilter && size.label !== sizeFilter) return false;
+        if (min !== null && size.price < min) return false;
+        if (max !== null && size.price > max) return false;
+        return true;
+      });
     });
-  };
+  }, [visibleProducts, search, category, sizeFilter, minimum, maximum]);
+
+  if (isLoading) {
+    return <div className="ow-store ow-products-loading">Cargando prendas del catálogo...</div>;
+  }
+
+  if (loadError) {
+    return (
+      <div className="ow-store ow-empty-state">
+        <h3>No pudimos conectar con la tienda.</h3>
+        <p>Revisá que la API y PostgreSQL estén iniciados. {loadError}</p>
+        <button type="button" onClick={() => void loadProducts()}>Reintentar</button>
+      </div>
+    );
+  }
 
   return (
-    <div className="catalogo-container">
-      {/* Header del Catálogo */}
-      <section className="catalogo-hero">
-        <span className="hero-tag">Colección Oficial</span>
-        <h1 className="hero-title">Catálogo de Prendas</h1>
-        <p className="hero-subtitle">
-          Descubre nuestras bases de alta calidad listas para comprar o personalizar con tu propio diseño.
-        </p>
+    <div className="ow-store">
+      <section className="ow-hero">
+        <div className="ow-hero-copy">
+          <span className="ow-eyebrow"><Sparkles size={14} /> NUEVA TEMPORADA · 2026</span>
+          <h1>Vestite como<br />te sentís.</h1>
+          <p>Prendas honestas, diseño que perdura.<br className="ow-desktop-break" /> Encontrá tu próximo favorito.</p>
+          <a href="#productos" className="ow-hero-button">Explorar colección <ArrowRight size={17} /></a>
+          <span className="ow-hero-footnote">DISEÑADO PARA ACOMPAÑARTE</span>
+        </div>
+        <div className="ow-hero-image">
+          <img
+            src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1500&q=90"
+            alt="Colección de ropa urbana Only Wear"
+          />
+          <div className="ow-hero-image-label"><span>01 / 04</span><span>CAPAS PARA CADA DÍA</span></div>
+          <div className="ow-hero-roundel">HECHO<br />PARA<br /><strong>VOS</strong></div>
+        </div>
       </section>
 
-      {/* Grid de Productos */}
-      <div className="catalogo-content">
-        <div className="products-grid">
-          {productos.map((prod) => {
-            const currentSize =
-              selectedSizes[prod.id] ||
-              (prod.talles && prod.talles.length > 0 ? prod.talles[0].talle : 'M');
-
-            const currentTalleObj = prod.talles?.find((t) => t.talle === currentSize);
-            const precioActual = currentTalleObj ? currentTalleObj.precio : 12000;
-            const stockActual = currentTalleObj ? currentTalleObj.stock : 0;
-
-            return (
-              <div key={prod.id} className="product-card">
-                <div className="product-image-box">
-                  <img
-                    src={prod.imagenUrl || 'https://i.imgur.com/Qbjm228.png'}
-                    alt={prod.nombre}
-                    className="product-image"
-                  />
-                  <span className="product-stock-badge">
-                    {stockActual > 0 ? `Stock: ${stockActual}` : 'Agotado'}
-                  </span>
-                </div>
-
-                <div className="product-details">
-                  <h3 className="product-name">{prod.nombre}</h3>
-                  <p className="product-description">{prod.descripcion || 'Remera lisa 100% algodón.'}</p>
-
-                  {/* Selector de Talle */}
-                  <div className="product-size-group">
-                    <span className="product-size-label">Talle:</span>
-                    <div className="product-size-buttons">
-                      {prod.talles?.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          className={`btn-talle-chip ${currentSize === t.talle ? 'active' : ''}`}
-                          onClick={() => handleSelectSize(prod.id, t.talle)}
-                        >
-                          {t.talle}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Precio */}
-                  <div className="product-price-row">
-                    <span className="product-price">${precioActual.toLocaleString('es-AR')}</span>
-                  </div>
-
-                  {/* Acciones */}
-                  <div className="product-actions">
-                    <button
-                      type="button"
-                      className="btn-add-cart"
-                      onClick={() => handleAddToCart(prod)}
-                      disabled={stockActual === 0}
-                    >
-                      {stockActual > 0 ? '🛒 Agregar' : 'Sin Stock'}
-                    </button>
-                    <Link href="/" className="btn-customize-link" title="Personalizar esta prenda">
-                      Estampar ↗
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+      <section className="ow-collection-intro" id="productos">
+        <div>
+          <span className="ow-eyebrow ow-eyebrow-dark">LA COLECCIÓN</span>
+          <h2>Menos, pero mejor.</h2>
         </div>
-      </div>
+        <p>Clásicos cotidianos y piezas para destacar.<br />Encontrá prendas que se quedan con vos.</p>
+      </section>
+
+      <section className="ow-catalog-layout">
+        <aside className="ow-filter-panel">
+          <div className="ow-filter-title"><SlidersHorizontal size={17} /> Filtrar por</div>
+          <label className="ow-field-label" htmlFor="catalog-search">Buscar</label>
+          <div className="ow-search-field">
+            <Search size={17} />
+            <input
+              id="catalog-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Nombre de producto"
+            />
+          </div>
+
+          <label className="ow-field-label" htmlFor="catalog-category">Categoría</label>
+          <select id="catalog-category" value={category} onChange={(event) => setCategory(event.target.value)}>
+            {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+
+          <label className="ow-field-label" htmlFor="catalog-size">Talle</label>
+          <select id="catalog-size" value={sizeFilter} onChange={(event) => setSizeFilter(event.target.value)}>
+            <option value="">Todos los talles</option>
+            {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+
+          <span className="ow-field-label">Precio (ARS)</span>
+          <div className="ow-price-fields">
+            <input
+              type="number"
+              min="0"
+              value={minimum}
+              onChange={(event) => setMinimum(event.target.value)}
+              placeholder="Desde"
+              aria-label="Precio mínimo"
+            />
+            <span>—</span>
+            <input
+              type="number"
+              min="0"
+              value={maximum}
+              onChange={(event) => setMaximum(event.target.value)}
+              placeholder="Hasta"
+              aria-label="Precio máximo"
+            />
+          </div>
+          <button
+            type="button"
+            className="ow-clear-filters"
+            onClick={() => {
+              setSearch("");
+              setSizeFilter("");
+              setMinimum("");
+              setMaximum("");
+              setCategory("Todo");
+            }}
+          >
+            Limpiar filtros
+          </button>
+        </aside>
+
+        <div className="ow-catalog-results">
+          <div className="ow-category-tabs" aria-label="Categorías">
+            {categories.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setCategory(item)}
+                className={category === item ? "is-selected" : ""}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <div className="ow-results-heading">
+            <p><strong>{filteredProducts.length}</strong> prendas para vos</p>
+            <span>ORDENADO POR: DESTACADOS <ArrowDown size={13} /></span>
+          </div>
+
+          {filteredProducts.length === 0 ? (
+            <div className="ow-empty-state">
+              <Search size={27} />
+              <h3>No encontramos prendas con esos filtros.</h3>
+              <p>Probá con otra búsqueda o cambiá los filtros.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setSizeFilter("");
+                  setMinimum("");
+                  setMaximum("");
+                  setCategory("Todo");
+                }}
+              >
+                Ver toda la colección
+              </button>
+            </div>
+          ) : (
+            <div className="ow-product-grid">
+              {filteredProducts.map((product, index) => {
+                const range = priceRange(product);
+                const availableSizes = product.sizes.filter((size) => size.stock > 0);
+                return (
+                  <article className="ow-product-card" key={product.id}>
+                    <Link href={`/catalogo/${product.id}`} className="ow-product-image">
+                      <img src={product.image} alt={product.name} loading={index > 2 ? "lazy" : "eager"} />
+                      {index === 0 && <span className="ow-product-tag">MÁS ELEGIDO</span>}
+                      <span className="ow-product-view">Ver prenda <ArrowRight size={15} /></span>
+                    </Link>
+                    <div className="ow-product-info">
+                      <div className="ow-product-meta"><span>{product.category}</span><span>{availableSizes.length ? "DISPONIBLE" : "AGOTADO"}</span></div>
+                      <Link href={`/catalogo/${product.id}`} className="ow-product-name">{product.name}</Link>
+                      <div className="ow-product-bottom">
+                        <span className="ow-product-price">
+                          {range.min === range.max ? formatARS(range.min) : `Desde ${formatARS(range.min)}`}
+                        </span>
+                        <span className="ow-size-list">
+                          {product.sizes.map((size) => size.label).join(" · ")}
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+      <div className="ow-bottom-note">HECHO CON INTENCIÓN <span>·</span> ONLY WEAR, BUENOS AIRES</div>
     </div>
   );
 }
