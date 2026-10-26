@@ -35,8 +35,8 @@ export default function HomePage() {
           <h1>Tu estilo.<br /><span>Sin límites.</span></h1>
           <p>Ropa para quienes no vienen a encajar.<br />Diseñada para que seas, siempre, vos.</p>
           <div className="ow-home-actions">
-            <Link href="/catalogo" className="ow-home-primary">Explorar colección <ArrowRight size={17} /></Link>
-            <Link href="/catalogo/remera-esencial" className="ow-home-secondary">Conocé Only Wear <MoveUpRight size={16} /></Link>
+            <Link href="/personalizador" className="ow-home-primary">Diseñá tu remera <ArrowRight size={17} /></Link>
+            <Link href="/catalogo" className="ow-home-secondary">Explorar colección <MoveUpRight size={16} /></Link>
           </div>
           <div className="ow-home-proof"><span /><span>HECHO PARA VOS</span><span>·</span><span>HECHO PARA DURAR</span></div>
         </div>

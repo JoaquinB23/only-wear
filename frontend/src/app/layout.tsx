@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { Menu, X, ShoppingCart } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { SiteCart } from "@/components/site-cart";
 import "./only-wear.css";
 
 export default function RootLayout({
@@ -29,6 +30,9 @@ export default function RootLayout({
                 >
                   Catálogo
                 </Link>
+                <Link href="/personalizador" className="ow-nav-link">
+                  Personalizá
+                </Link>
                 <Link
                   href="/admin"
                   className="ow-nav-link"
@@ -38,12 +42,7 @@ export default function RootLayout({
               </nav>
 
               <div className="ow-header-actions">
-                <Link
-                  href="/cart"
-                  className="ow-header-shop-link"
-                >
-                  <span>Carrito</span><ShoppingCart size={17} />
-                </Link>
+                <SiteCart />
               </div>
 
               <button
@@ -68,18 +67,18 @@ export default function RootLayout({
                     Catálogo
                   </Link>
                   <Link
+                    href="/personalizador"
+                    className="ow-nav-link"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    Personalizá tu remera
+                  </Link>
+                  <Link
                     href="/admin"
                     className="ow-nav-link"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Estudio
-                  </Link>
-                  <Link
-                    href="/cart"
-                    className="ow-nav-link"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    Carrito
                   </Link>
                 </nav>
               </div>
