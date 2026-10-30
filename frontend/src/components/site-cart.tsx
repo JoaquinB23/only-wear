@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
-import { ArrowRight, ShoppingBag, Trash2, X } from "lucide-react";
 
 const currency = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -15,7 +16,10 @@ export function SiteCart() {
   const openCart = useCartStore((state) => state.openCart);
   const closeCart = useCartStore((state) => state.closeCart);
   const removeItem = useCartStore((state) => state.removeItem);
-  const total = items.reduce((sum, item) => sum + item.price, 0);
+  const updateQuantity = useCartStore((state) => state.updateQuantity);
+
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
     <>
@@ -23,18 +27,22 @@ export function SiteCart() {
         className="ow-header-shop-link ow-cart-trigger"
         type="button"
         onClick={openCart}
-        aria-label={`Abrir carrito con ${items.length} ${items.length === 1 ? "diseño" : "diseños"}`}
+        aria-label={`Abrir carrito con ${itemCount} ${itemCount === 1 ? "artículo" : "artículos"}`}
       >
         <span>Carrito</span>
         <ShoppingBag size={17} aria-hidden="true" />
-        {items.length > 0 && <span className="ow-cart-count">{items.length}</span>}
+        {itemCount > 0 && <span className="ow-cart-count">{itemCount}</span>}
       </button>
 
       {isOpen && (
         <div
           className="ow-cart-overlay"
+          role="presentation"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeCart();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeCart();
           }}
         >
           <section
@@ -62,7 +70,7 @@ export function SiteCart() {
               <div className="ow-cart-empty">
                 <ShoppingBag size={30} strokeWidth={1.3} />
                 <h3>Tu próximo diseño empieza acá.</h3>
-                <p>Personalizá una remera y la vas a encontrar en este espacio.</p>
+                <p>Elegí una prenda del catálogo o personalizá una remera.</p>
                 <button type="button" onClick={closeCart}>
                   Seguir explorando <ArrowRight size={15} />
                 </button>
@@ -72,12 +80,39 @@ export function SiteCart() {
                 <div className="ow-cart-items">
                   {items.map((item) => (
                     <article className="ow-cart-item" key={item.id}>
-                      <img src={item.image} alt={`Vista previa de ${item.title}`} />
+                      {item.image ? (
+                        <img src={item.image} alt={`Vista previa de ${item.title}`} />
+                      ) : (
+                        <div className="ow-cart-item-placeholder" aria-hidden="true">
+                          OW
+                        </div>
+                      )}
                       <div className="ow-cart-item-copy">
-                        <span className="ow-cart-item-tag">DISEÑO PERSONALIZADO</span>
+                        <span className="ow-cart-item-tag">
+                          {item.kind === "PERSONALIZADO" ? "DISEÑO PERSONALIZADO" : "PRENDA"}
+                        </span>
                         <h3>{item.title}</h3>
-                        <p>{item.detail} · Talle {item.size}</p>
-                        <strong>{currency.format(item.price)}</strong>
+                        <p>
+                          {item.detail ?? "Remera"} · Talle {item.size}
+                        </p>
+                        <div className="ow-cart-quantity">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, -1)}
+                            aria-label={`Quitar una unidad de ${item.title}`}
+                          >
+                            <Minus size={13} />
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, 1)}
+                            aria-label={`Agregar una unidad de ${item.title}`}
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </div>
+                        <strong>{currency.format(item.price * item.quantity)}</strong>
                       </div>
                       <button
                         className="ow-cart-remove"
@@ -97,11 +132,16 @@ export function SiteCart() {
                     <strong>{currency.format(total)}</strong>
                   </div>
                   <p>
-                    Tu diseño queda en el carrito para seguir revisándolo. Esta demo no procesa pagos ni crea pedidos.
+                    El precio final y el stock se validan en el servidor al confirmar el
+                    pedido.
                   </p>
-                  <button className="ow-cart-continue" type="button" onClick={closeCart}>
-                    Seguir diseñando <ArrowRight size={16} />
-                  </button>
+                  <Link
+                    href="/checkout"
+                    className="ow-cart-continue"
+                    onClick={closeCart}
+                  >
+                    Finalizar compra <ArrowRight size={16} />
+                  </Link>
                 </div>
               </>
             )}

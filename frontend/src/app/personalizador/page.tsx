@@ -267,6 +267,13 @@ export default function PersonalizadorPage() {
         size: selectedTalle.talle,
         price: Number(selectedTalle.precio),
         image,
+        ...(selectedProduct && selectedTalle.id ? { talleProductoId: selectedTalle.id } : {}),
+        design: {
+          image: design,
+          positionX: position.x,
+          positionY: position.y,
+          scale,
+        },
       });
       setMessage("Diseño agregado al carrito. Podés seguir personalizando.");
     } catch (error) {
@@ -495,7 +502,7 @@ export default function PersonalizadorPage() {
 
           <div className="ow-customizer-trust">
             <ShieldCheck size={17} />
-            <p>Tu diseño se agrega como un pedido a medida. No se realiza ningún pago desde esta demo.</p>
+            <p>Al finalizar la compra el stock y el precio se validan en el servidor antes de crear el pedido.</p>
           </div>
         </section>
       </div>

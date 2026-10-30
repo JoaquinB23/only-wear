@@ -1,4 +1,6 @@
 export interface DemoSize {
+  /** id del TalleProducto en el backend (solo en datos reales del catálogo). */
+  id?: string;
   label: string;
   price: number;
   stock: number;

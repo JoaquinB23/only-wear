@@ -18,6 +18,7 @@ export function toStoreProduct(product: Producto): DemoProduct {
     image: product.imagenUrl ?? "",
     visible: product.visible,
     sizes: product.talles.map((size) => ({
+      id: size.id,
       label: size.talle,
       price: Number(size.precio),
       stock: size.stock,
