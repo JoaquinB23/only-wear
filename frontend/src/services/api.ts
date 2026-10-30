@@ -1,29 +1,120 @@
-import { Producto, CreateCatalogDto, UpdateCatalogDto, SetProductVisibilityDto, CreateTalleProductoDto, UpdateTalleProductoDto, Pedido, FilterOrdersDto, UpdateOrderStatusDto, TalleProducto } from '@/types';
+import type {
+  AuthResponse,
+  CreateCatalogDto,
+  CreateCheckoutDto,
+  CreateTalleProductoDto,
+  FilterOrdersDto,
+  LoginDto,
+  PaymentSyncResponse,
+  Pedido,
+  PreferenceResponse,
+  Producto,
+  RegisterDto,
+  SetProductVisibilityDto,
+  TalleProducto,
+  UpdateCatalogDto,
+  UpdateOrderStatusDto,
+  UpdateTalleProductoDto,
+} from "@/types";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+const TOKEN_KEY = "onlywear_token";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly payload: unknown;
+
+  constructor(message: string, status: number, payload: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.payload = payload;
+  }
+}
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+export function isAuthenticated(): boolean {
+  return Boolean(getToken());
+}
+
+function errorMessage(status: number, payload: unknown): string {
+  if (payload && typeof payload === "object") {
+    const record = payload as { message?: unknown; error?: unknown };
+    if (Array.isArray(record.message)) return record.message.join(". ");
+    if (typeof record.message === "string") return record.message;
+    if (typeof record.error === "string") return record.error;
+  }
+  if (typeof payload === "string" && payload.trim()) return payload;
+  return `HTTP ${status}`;
+}
 
 export class ApiService {
-  private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-    const url = `${API_BASE_URL}${endpoint}`;
-    const defaultOptions: RequestInit = {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    };
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const headers = new Headers(options.headers);
+    if (options.body && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+    const token = getToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
 
-    const response = await fetch(url, { ...defaultOptions, ...options });
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
 
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(error || `HTTP ${response.status}`);
+    const text = await response.text();
+    let payload: unknown = null;
+    if (text) {
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        payload = text;
+      }
     }
 
-    return response.json();
+    if (!response.ok) {
+      throw new ApiError(errorMessage(response.status, payload), response.status, payload);
+    }
+
+    return payload as T;
+  }
+
+  // Autenticación
+  async login(dto: LoginDto): Promise<AuthResponse> {
+    const result = await this.request<AuthResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    });
+    setToken(result.access_token);
+    return result;
+  }
+
+  async register(dto: RegisterDto): Promise<AuthResponse> {
+    const result = await this.request<AuthResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    });
+    setToken(result.access_token);
+    return result;
   }
 
   // Catálogo público
   async getProductos(): Promise<Producto[]> {
-    return this.request<Producto[]>('/catalog');
+    return this.request<Producto[]>("/catalog");
   }
 
   async getProducto(id: string): Promise<Producto> {
@@ -32,59 +123,86 @@ export class ApiService {
 
   // Administración de productos (protegida)
   async getProductosAdmin(): Promise<Producto[]> {
-    return this.request<Producto[]>('/catalog/admin');
+    return this.request<Producto[]>("/catalog/admin");
   }
 
   async createProducto(dto: CreateCatalogDto): Promise<Producto> {
-    return this.request<Producto>('/catalog', {
-      method: 'POST',
+    return this.request<Producto>("/catalog", {
+      method: "POST",
       body: JSON.stringify(dto),
     });
   }
 
   async updateProducto(id: string, dto: UpdateCatalogDto): Promise<Producto> {
     return this.request<Producto>(`/catalog/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(dto),
     });
   }
 
   async setProductoVisibility(id: string, dto: SetProductVisibilityDto): Promise<Producto> {
     return this.request<Producto>(`/catalog/${id}/visibility`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(dto),
     });
   }
 
   async createTalle(productId: string, dto: CreateTalleProductoDto): Promise<TalleProducto> {
     return this.request<TalleProducto>(`/catalog/${productId}/talles`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(dto),
     });
   }
 
-  async updateTalle(productId: string, sizeId: string, dto: UpdateTalleProductoDto): Promise<TalleProducto> {
+  async updateTalle(
+    productId: string,
+    sizeId: string,
+    dto: UpdateTalleProductoDto,
+  ): Promise<TalleProducto> {
     return this.request<TalleProducto>(`/catalog/${productId}/talles/${sizeId}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(dto),
     });
   }
 
   async deleteTalle(productId: string, sizeId: string): Promise<TalleProducto> {
     return this.request<TalleProducto>(`/catalog/${productId}/talles/${sizeId}`, {
-      method: 'DELETE',
+      method: "DELETE",
     });
   }
 
   async hideProducto(id: string): Promise<Producto> {
     return this.request<Producto>(`/catalog/${id}`, {
-      method: 'DELETE',
+      method: "DELETE",
     });
+  }
+
+  // Checkout (requiere JWT)
+  async createCheckout(dto: CreateCheckoutDto): Promise<Pedido> {
+    return this.request<Pedido>("/checkout", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    });
+  }
+
+  // Mercado Pago: devuelve el init_point de Checkout Pro (requiere JWT)
+  async createPreference(pedidoId: string): Promise<PreferenceResponse> {
+    return this.request<PreferenceResponse>("/payments/preference", {
+      method: "POST",
+      body: JSON.stringify({ pedidoId }),
+    });
+  }
+
+  // Sincroniza el pago al volver de Mercado Pago (requiere JWT)
+  async syncPayment(paymentId: string): Promise<PaymentSyncResponse> {
+    return this.request<PaymentSyncResponse>(
+      `/payments/sync?paymentId=${encodeURIComponent(paymentId)}`,
+    );
   }
 
   // Administración de pedidos (protegida)
   async getPedidos(filters?: FilterOrdersDto): Promise<Pedido[]> {
-    const queryParams = filters?.estado ? `?estado=${filters.estado}` : '';
+    const queryParams = filters?.estado ? `?estado=${filters.estado}` : "";
     return this.request<Pedido[]>(`/orders${queryParams}`);
   }
 
@@ -94,7 +212,7 @@ export class ApiService {
 
   async updatePedidoStatus(id: string, dto: UpdateOrderStatusDto): Promise<Pedido> {
     return this.request<Pedido>(`/orders/${id}/status`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(dto),
     });
   }

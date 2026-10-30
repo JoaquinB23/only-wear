@@ -1,3 +1,15 @@
+export type Rol = "CLIENTE" | "ADMINISTRADOR" | "VENDEDOR";
+
+export type MetodoPago = "MERCADO_PAGO" | "EFECTIVO";
+export type TipoEntrega = "ENCUENTRO_LOCAL" | "ENVIO_EN_EL_DIA";
+export type TipoItem = "CATALOGO" | "PERSONALIZADO";
+export type EstadoPedido =
+  | "PENDIENTE"
+  | "PAGADO"
+  | "EN_PRODUCCION"
+  | "ENVIADO"
+  | "ENTREGADO";
+
 export interface TalleProducto {
   id: string;
   talle: string;
@@ -48,31 +60,78 @@ export interface SetProductVisibilityDto {
 }
 
 export interface FilterOrdersDto {
-  estado?: string;
+  estado?: EstadoPedido;
 }
 
 export interface UpdateOrderStatusDto {
-  estado: string;
+  estado: EstadoPedido;
 }
 
 export interface ItemPedido {
   id: string;
   pedidoId: string;
-  tipo: string;
-  talleProductoId?: string;
-  disenioPersonalizadoId?: string;
+  tipo: TipoItem;
+  talleProductoId?: string | null;
+  disenioPersonalizadoId?: string | null;
   cantidad: number;
-  precioUnitario: number;
+  precioUnitario: number | string;
 }
 
 export interface Pedido {
   id: string;
   usuarioId: string;
   items: ItemPedido[];
-  estado: string;
-  metodoPago: string;
-  tipoEntrega: string;
-  total: number;
+  estado: EstadoPedido;
+  metodoPago: MetodoPago;
+  tipoEntrega: TipoEntrega;
+  total: number | string;
   createdAt: string;
   updatedAt: string;
+  direccionEntrega?: string | null;
+  mpPaymentId?: string | null;
+}
+
+// Autenticación
+export interface AuthResponse {
+  access_token: string;
+}
+
+export interface RegisterDto {
+  email: string;
+  password: string;
+  nombre?: string;
+}
+
+export interface LoginDto {
+  email: string;
+  password: string;
+}
+
+// Checkout y pagos
+export interface CheckoutItemDto {
+  tipo: TipoItem;
+  talleProductoId?: string;
+  disenioPersonalizadoId?: string;
+  cantidad: number;
+}
+
+export interface CreateCheckoutDto {
+  items: CheckoutItemDto[];
+  metodoPago: MetodoPago;
+  tipoEntrega: TipoEntrega;
+  localidad: string;
+  direccion?: string;
+}
+
+export interface PreferenceResponse {
+  pedidoId: string;
+  preferenceId: string | null;
+  initPoint: string | null;
+  sandboxInitPoint: string | null;
+}
+
+export interface PaymentSyncResponse {
+  pedidoId: string;
+  estado: EstadoPedido;
+  estadoPago: string;
 }
