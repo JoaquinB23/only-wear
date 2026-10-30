@@ -3920,3 +3920,356 @@
     animation: none;
   }
 }
+
+/* --- Carrito: placeholder y control de cantidad --- */
+.ow-cart-item-placeholder {
+  display: grid;
+  width: 90px;
+  aspect-ratio: 600 / 650;
+  place-items: center;
+  color: #9aa39a;
+  background: #eff0ec;
+  font-family: "Manrope", Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.ow-cart-quantity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ow-cart-quantity button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid #e5e9e3;
+  color: #526052;
+  background: #fff;
+  cursor: pointer;
+}
+
+.ow-cart-quantity button:hover {
+  border-color: #c8d6c7;
+  color: var(--ow-forest);
+  background: #f4f7f2;
+}
+
+.ow-cart-quantity span {
+  min-width: 14px;
+  color: #344637;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* --- Autenticación --- */
+.ow-auth-page {
+  display: flex;
+  justify-content: center;
+  padding: 64px 24px 80px;
+}
+
+.ow-auth-card {
+  width: min(460px, 100%);
+  padding: 38px 34px;
+  border: 1px solid var(--ow-line);
+  background: #fff;
+}
+
+.ow-auth-card h1 {
+  margin: 12px 0 8px;
+  color: var(--ow-forest);
+  font-family: "Manrope", Arial, sans-serif;
+  font-size: 34px;
+  letter-spacing: -1.4px;
+}
+
+.ow-auth-card > p {
+  margin: 0 0 22px;
+  color: var(--ow-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.ow-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 0 20px;
+  border: 1px solid var(--ow-line);
+}
+
+.ow-auth-tabs button {
+  min-height: 40px;
+  border: 0;
+  color: #7a837a;
+  background: #fff;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ow-auth-tabs button.is-selected {
+  color: #fff;
+  background: var(--ow-forest);
+}
+
+.ow-auth-form {
+  margin-top: 4px;
+}
+
+.ow-auth-form .ow-primary-button {
+  min-height: 46px;
+  margin-top: 8px;
+}
+
+.ow-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.ow-auth-success {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 16px 0 0;
+  color: #456b4a;
+  font-size: 11px;
+}
+
+.ow-auth-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ow-line);
+}
+
+.ow-auth-footer a {
+  color: #5c6a5d;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.ow-auth-footer a:hover {
+  color: var(--ow-green);
+}
+
+.ow-auth-card .ow-notice {
+  margin: 0 0 14px;
+}
+
+/* --- Checkout --- */
+.ow-checkout-page {
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 36px 0 80px;
+}
+
+.ow-checkout-heading {
+  margin: 18px 0 30px;
+}
+
+.ow-checkout-heading h1 {
+  margin: 10px 0 6px;
+  color: var(--ow-forest);
+  font-family: "Manrope", Arial, sans-serif;
+  font-size: 42px;
+  letter-spacing: -2px;
+}
+
+.ow-checkout-heading p {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 12px;
+}
+
+.ow-checkout-layout {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  gap: 26px;
+  align-items: start;
+}
+
+.ow-checkout-summary,
+.ow-checkout-form-card {
+  padding: 24px;
+  border: 1px solid var(--ow-line);
+  background: #fff;
+}
+
+.ow-checkout-summary h2,
+.ow-checkout-form-card h2 {
+  margin: 0 0 18px;
+  color: var(--ow-forest);
+  font-family: "Manrope", Arial, sans-serif;
+  font-size: 20px;
+  letter-spacing: -.6px;
+}
+
+.ow-checkout-items {
+  display: grid;
+  gap: 12px;
+}
+
+.ow-checkout-item {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf0eb;
+}
+
+.ow-checkout-item img,
+.ow-checkout-item .ow-cart-item-placeholder {
+  width: 64px;
+  aspect-ratio: 600 / 650;
+  object-fit: cover;
+  background: #eff0ec;
+}
+
+.ow-checkout-item .ow-cart-item-placeholder {
+  font-size: 14px;
+}
+
+.ow-checkout-item > div {
+  display: grid;
+  gap: 3px;
+}
+
+.ow-checkout-item strong {
+  color: #344637;
+  font-size: 11px;
+}
+
+.ow-checkout-item span {
+  color: #838d83;
+  font-size: 9px;
+}
+
+.ow-checkout-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ow-line);
+}
+
+.ow-checkout-total span {
+  color: #758075;
+  font-size: 11px;
+}
+
+.ow-checkout-total strong {
+  color: var(--ow-forest);
+  font-family: "Manrope", Arial, sans-serif;
+  font-size: 22px;
+}
+
+.ow-checkout-login {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  color: #526052;
+}
+
+.ow-checkout-login h2 {
+  margin: 0;
+}
+
+.ow-checkout-login p {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.ow-checkout-login .ow-primary-button {
+  margin-top: 8px;
+}
+
+.ow-checkout-form-card .ow-product-form {
+  gap: 14px;
+}
+
+.ow-checkout-form-card select {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 10px;
+  border: 1px solid #e1e6df;
+  color: #414d43;
+  background: #fff;
+  font-size: 10px;
+}
+
+.ow-checkout-success {
+  display: grid;
+  width: min(620px, 100%);
+  margin: 0 auto;
+  padding: 54px 36px;
+  border: 1px solid var(--ow-line);
+  background: #fff;
+  justify-items: center;
+  text-align: center;
+}
+
+.ow-checkout-success-icon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  place-items: center;
+  color: #3f7a45;
+  background: #eef6ec;
+}
+
+.ow-checkout-success-icon-error {
+  color: #a9554a;
+  background: #fff1ee;
+}
+
+.ow-checkout-success h1 {
+  margin: 0 0 10px;
+  color: var(--ow-forest);
+  font-family: "Manrope", Arial, sans-serif;
+  font-size: 32px;
+  letter-spacing: -1.2px;
+}
+
+.ow-checkout-success p {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.ow-checkout-success .ow-auth-actions {
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .ow-checkout-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .ow-auth-card {
+    padding: 28px 20px;
+  }
+
+  .ow-checkout-page {
+    width: calc(100% - 28px);
+  }
+
+  .ow-checkout-heading h1 {
+    font-size: 32px;
+  }
+}
