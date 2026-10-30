@@ -1,154 +1,188 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowRight, Check, LoaderCircle, LogOut, ShieldCheck } from "lucide-react";
+import { apiService, clearToken, getToken } from "@/services/api";
+
+type Mode = "login" | "register";
 
 export default function LoginPage() {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [nombre, setNombre] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [nombre, setNombre] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+  const [hasSession, setHasSession] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setErrorMsg('');
-    setSuccessMsg('');
+  useEffect(() => {
+    setHasSession(Boolean(getToken()));
+  }, []);
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-    const endpoint = isLogin ? `${apiUrl}/auth/login` : `${apiUrl}/auth/register`;
-    const payload = isLogin
-      ? { email, password }
-      : { email, password, ...(nombre ? { nombre } : {}) };
+  function changeMode(nextMode: Mode): void {
+    setMode(nextMode);
+    setErrorMsg("");
+    setSuccessMsg("");
+  }
+
+  function nextPath(): string {
+    if (typeof window === "undefined") return "/";
+    const next = new URLSearchParams(window.location.search).get("next");
+    return next && next.startsWith("/") ? next : "/";
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    setIsLoading(true);
+    setErrorMsg("");
+    setSuccessMsg("");
 
     try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || 'Error al procesar la solicitud');
+      if (mode === "login") {
+        await apiService.login({ email: email.trim(), password });
+      } else {
+        await apiService.register({
+          email: email.trim(),
+          password,
+          ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
+        });
       }
-
-      if (data.access_token) {
-        localStorage.setItem('onlywear_token', data.access_token);
-        setSuccessMsg(
-          isLogin
-            ? '¡Sesión iniciada con éxito! Token JWT guardado.'
-            : '¡Cuenta creada con éxito! Ya estás autenticado.'
-        );
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Error de conexión con el backend.');
+      setHasSession(true);
+      setSuccessMsg(
+        mode === "login"
+          ? "Sesión iniciada. Redirigiendo..."
+          : "Cuenta creada. Redirigiendo...",
+      );
+      router.push(nextPath());
+      router.refresh();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Error de conexión con el backend.");
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
-  };
+  }
+
+  function handleLogout(): void {
+    clearToken();
+    setHasSession(false);
+    setSuccessMsg("Sesión cerrada.");
+  }
+
+  if (hasSession) {
+    return (
+      <div className="ow-store ow-auth-page">
+        <section className="ow-auth-card">
+          <span className="ow-eyebrow ow-eyebrow-dark">
+            <ShieldCheck size={14} /> SESIÓN ACTIVA
+          </span>
+          <h1>Ya iniciaste sesión.</h1>
+          <p>Tu token JWT está guardado en este navegador y se envía al backend en cada compra.</p>
+          <div className="ow-auth-actions">
+            <Link href="/catalogo" className="ow-primary-button">
+              Ir al catálogo <ArrowRight size={16} />
+            </Link>
+            <button type="button" className="ow-outline-button" onClick={handleLogout}>
+              <LogOut size={16} /> Cerrar sesión
+            </button>
+          </div>
+          {successMsg && <p className="ow-auth-success"><Check size={15} />{successMsg}</p>}
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        {/* Toggle de Pestañas */}
-        <div className="auth-tabs">
+    <div className="ow-store ow-auth-page">
+      <section className="ow-auth-card">
+        <span className="ow-eyebrow ow-eyebrow-dark">
+          <ShieldCheck size={14} /> CUENTA ONLY WEAR
+        </span>
+        <h1>{mode === "login" ? "Ingresá a tu cuenta." : "Creá tu cuenta."}</h1>
+        <p>
+          Necesitás una cuenta para confirmar pedidos y pagar con Mercado Pago.
+        </p>
+
+        <div className="ow-auth-tabs" role="tablist" aria-label="Ingresar o registrarse">
           <button
             type="button"
-            className={`auth-tab ${isLogin ? 'active' : ''}`}
-            onClick={() => {
-              setIsLogin(true);
-              setErrorMsg('');
-              setSuccessMsg('');
-            }}
+            role="tab"
+            aria-selected={mode === "login"}
+            className={mode === "login" ? "is-selected" : ""}
+            onClick={() => changeMode("login")}
           >
-            Iniciar Sesión
+            Iniciar sesión
           </button>
           <button
             type="button"
-            className={`auth-tab ${!isLogin ? 'active' : ''}`}
-            onClick={() => {
-              setIsLogin(false);
-              setErrorMsg('');
-              setSuccessMsg('');
-            }}
+            role="tab"
+            aria-selected={mode === "register"}
+            className={mode === "register" ? "is-selected" : ""}
+            onClick={() => changeMode("register")}
           >
-            Crear Cuenta
+            Crear cuenta
           </button>
         </div>
 
-        <div className="auth-body">
-          <h2 className="auth-title">
-            {isLogin ? 'Bienvenido a Only-Wear' : 'Únete a Only-Wear'}
-          </h2>
-          <p className="auth-subtitle">
-            {isLogin
-              ? 'Accede para gestionar tus pedidos y compras personalizadas.'
-              : 'Regístrate para guardar tus diseños y comprar con un clic.'}
-          </p>
+        {errorMsg && <div className="ow-notice ow-error-notice" role="alert">{errorMsg}</div>}
+        {successMsg && <div className="ow-notice" role="status"><Check size={16} />{successMsg}</div>}
 
-          {errorMsg && <div className="auth-alert error">{errorMsg}</div>}
-          {successMsg && <div className="auth-alert success">{successMsg}</div>}
-
-          <form onSubmit={handleSubmit} className="auth-form">
-            {!isLogin && (
-              <div className="form-group">
-                <label className="form-label">Nombre completo (opcional)</label>
-                <input
-                  type="text"
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  placeholder="Ej. Juan Pérez"
-                  className="form-input"
-                />
-              </div>
-            )}
-
-            <div className="form-group">
-              <label className="form-label">Correo electrónico</label>
+        <form className="ow-product-form ow-auth-form" onSubmit={(event) => void handleSubmit(event)}>
+          {mode === "register" && (
+            <label>
+              Nombre (opcional)
               <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@email.com"
-                className="form-input"
+                type="text"
+                value={nombre}
+                onChange={(event) => setNombre(event.target.value)}
+                placeholder="Ej. Juan Pérez"
+                autoComplete="name"
               />
-            </div>
+            </label>
+          )}
 
-            <div className="form-group">
-              <label className="form-label">Contraseña</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-                className="form-input"
-              />
-            </div>
+          <label>
+            Correo electrónico
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="tu@email.com"
+              autoComplete="email"
+            />
+          </label>
 
-            <button type="submit" disabled={loading} className="btn-auth-submit">
-              {loading
-                ? 'Conectando...'
-                : isLogin
-                ? 'Entrar a mi cuenta'
-                : 'Registrarme'}
-            </button>
-          </form>
+          <label>
+            Contraseña
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Mínimo 8 caracteres"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+            />
+          </label>
 
-          <div className="auth-footer-links">
-            <Link href="/" className="auth-back-link">
-              ← Volver al Personalizador
-            </Link>
-          </div>
+          <button type="submit" className="ow-primary-button" disabled={isLoading}>
+            {isLoading ? <LoaderCircle className="ow-spin" size={16} /> : <ArrowRight size={16} />}
+            {isLoading
+              ? "Conectando..."
+              : mode === "login"
+                ? "Entrar a mi cuenta"
+                : "Registrarme"}
+          </button>
+        </form>
+
+        <div className="ow-auth-footer">
+          <Link href="/catalogo">← Volver al catálogo</Link>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

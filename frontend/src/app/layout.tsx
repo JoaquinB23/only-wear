@@ -39,6 +39,9 @@ export default function RootLayout({
                 >
                   Estudio
                 </Link>
+                <Link href="/login" className="ow-nav-link">
+                  Ingresar
+                </Link>
               </nav>
 
               <div className="ow-header-actions">
@@ -79,6 +82,13 @@ export default function RootLayout({
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Estudio
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="ow-nav-link"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    Ingresar
                   </Link>
                 </nav>
               </div>
