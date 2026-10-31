@@ -1,10 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EstadoPedido } from '@prisma/client';
+import { EstadoPedido, Rol } from '@prisma/client';
+import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -28,6 +30,15 @@ export class OrdersService {
     });
   }
 
+  /** Pedidos del usuario autenticado (HU7). */
+  findMine(usuarioId: string) {
+    return this.prisma.pedido.findMany({
+      where: { usuarioId },
+      include: { items: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async findOne(id: string) {
     // TODO(orders/cart): ItemPedido IDs remain scalar references until their relations are coordinated.
     const pedido = await this.prisma.pedido.findUnique({
@@ -37,6 +48,20 @@ export class OrdersService {
 
     if (!pedido) {
       throw new NotFoundException(`No se encontró el pedido ${id}.`);
+    }
+
+    return pedido;
+  }
+
+  /** Un cliente solo puede ver sus pedidos; el administrador ve cualquiera. */
+  async findOneForUser(id: string, requester: AuthenticatedUser) {
+    const pedido = await this.findOne(id);
+
+    if (
+      pedido.usuarioId !== requester.userId &&
+      requester.rol !== Rol.ADMINISTRADOR
+    ) {
+      throw new ForbiddenException('No tenés acceso a este pedido.');
     }
 
     return pedido;

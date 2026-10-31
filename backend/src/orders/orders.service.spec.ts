@@ -1,6 +1,7 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { jest } from '@jest/globals';
-import { EstadoPedido } from '@prisma/client';
+import { EstadoPedido, Rol } from '@prisma/client';
+import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrdersService } from './orders.service';
 
@@ -28,6 +29,52 @@ describe('OrdersService', () => {
       expect.objectContaining({
         where: { estado: EstadoPedido.EN_PRODUCCION },
       }),
+    );
+  });
+
+  it('lists only the authenticated user orders, newest first', async () => {
+    prisma.pedido.findMany.mockResolvedValue([]);
+
+    await service.findMine('client-id');
+
+    expect(prisma.pedido.findMany).toHaveBeenCalledWith({
+      where: { usuarioId: 'client-id' },
+      include: { items: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('lets an admin read any order', async () => {
+    prisma.pedido.findUnique.mockResolvedValue({
+      id: 'order-id',
+      usuarioId: 'other-user',
+      items: [],
+    });
+    const admin: AuthenticatedUser = {
+      userId: 'admin-id',
+      email: 'admin@onlywear.local',
+      rol: Rol.ADMINISTRADOR,
+    };
+
+    await expect(service.findOneForUser('order-id', admin)).resolves.toEqual(
+      expect.objectContaining({ id: 'order-id' }),
+    );
+  });
+
+  it('rejects a client reading another user order', async () => {
+    prisma.pedido.findUnique.mockResolvedValue({
+      id: 'order-id',
+      usuarioId: 'other-user',
+      items: [],
+    });
+    const client: AuthenticatedUser = {
+      userId: 'client-id',
+      email: 'cliente@onlywear.local',
+      rol: Rol.CLIENTE,
+    };
+
+    await expect(service.findOneForUser('order-id', client)).rejects.toThrow(
+      ForbiddenException,
     );
   });
 

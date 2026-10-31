@@ -1,0 +1,129 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { jest } from '@jest/globals';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import { Rol } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { CatalogController } from '../catalog/catalog.controller';
+import { CatalogService } from '../catalog/catalog.service';
+import { OrdersController } from '../orders/orders.controller';
+import { OrdersService } from '../orders/orders.service';
+import { RolesGuard } from './guards/roles.guard';
+import { JwtStrategy } from './strategies/jwt.strategy';
+
+const JWT_SECRET = 'test-secret';
+
+describe('Seguridad de endpoints (roles)', () => {
+  let app: INestApplication<App>;
+  let jwt: JwtService;
+  let clientToken: string;
+  let adminToken: string;
+
+  const catalogService = {
+    findAllForAdmin: jest.fn(),
+    create: jest.fn(),
+  };
+  const ordersService = {
+    findAll: jest.fn(),
+    findMine: jest.fn(),
+    updateStatus: jest.fn(),
+  };
+
+  beforeAll(async () => {
+    process.env.JWT_SECRET = JWT_SECRET;
+    jwt = new JwtService({ secret: JWT_SECRET });
+    clientToken = jwt.sign({
+      sub: randomUUID(),
+      email: 'cliente@onlywear.local',
+      rol: Rol.CLIENTE,
+    });
+    adminToken = jwt.sign({
+      sub: randomUUID(),
+      email: 'admin@onlywear.local',
+      rol: Rol.ADMINISTRADOR,
+    });
+
+    const moduleRef = await Test.createTestingModule({
+      controllers: [CatalogController, OrdersController],
+      providers: [
+        { provide: CatalogService, useValue: catalogService },
+        { provide: OrdersService, useValue: ordersService },
+        JwtStrategy,
+        RolesGuard,
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+    await app.init();
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    catalogService.findAllForAdmin.mockResolvedValue([]);
+    catalogService.create.mockResolvedValue({ id: randomUUID(), nombre: 'Test' });
+    ordersService.findAll.mockResolvedValue([]);
+    ordersService.findMine.mockResolvedValue([]);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function get(path: string, token?: string) {
+    const req = request(app.getHttpServer()).get(path);
+    return token ? req.set('Authorization', `Bearer ${token}`) : req;
+  }
+
+  it('sin token devuelve 401 en /catalog/admin', async () => {
+    await get('/catalog/admin').expect(401);
+  });
+
+  it('un cliente recibe 403 en /catalog/admin', async () => {
+    await get('/catalog/admin', clientToken).expect(403);
+  });
+
+  it('un administrador recibe 200 en /catalog/admin', async () => {
+    await get('/catalog/admin', adminToken).expect(200);
+    expect(catalogService.findAllForAdmin).toHaveBeenCalled();
+  });
+
+  it('un cliente no puede crear productos', async () => {
+    await request(app.getHttpServer())
+      .post('/catalog')
+      .set('Authorization', `Bearer ${clientToken}`)
+      .send({ nombre: 'Producto de prueba' })
+      .expect(403);
+    expect(catalogService.create).not.toHaveBeenCalled();
+  });
+
+  it('un cliente no puede listar todos los pedidos', async () => {
+    await get('/orders', clientToken).expect(403);
+    expect(ordersService.findAll).not.toHaveBeenCalled();
+  });
+
+  it('un administrador puede listar todos los pedidos', async () => {
+    await get('/orders', adminToken).expect(200);
+    expect(ordersService.findAll).toHaveBeenCalled();
+  });
+
+  it('sin token devuelve 401 en /orders/mine', async () => {
+    await get('/orders/mine').expect(401);
+  });
+
+  it('un cliente puede ver sus propios pedidos', async () => {
+    await get('/orders/mine', clientToken).expect(200);
+    expect(ordersService.findMine).toHaveBeenCalled();
+  });
+
+  it('un cliente no puede cambiar el estado de un pedido', async () => {
+    await request(app.getHttpServer())
+      .patch(`/orders/${randomUUID()}/status`)
+      .set('Authorization', `Bearer ${clientToken}`)
+      .send({ estado: 'PAGADO' })
+      .expect(403);
+    expect(ordersService.updateStatus).not.toHaveBeenCalled();
+  });
+});
