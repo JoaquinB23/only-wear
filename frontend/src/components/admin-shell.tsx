@@ -1,9 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowUpRight, LayoutDashboard, Package, ShoppingBag, Store } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import {
+  ArrowUpRight,
+  LayoutDashboard,
+  LoaderCircle,
+  Package,
+  ShieldAlert,
+  ShoppingBag,
+  Store,
+} from "lucide-react";
 import type { ReactNode } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 const navigation = [
   { href: "/admin", label: "Resumen", icon: LayoutDashboard },
@@ -13,6 +23,54 @@ const navigation = [
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
+  const isAdmin = user?.rol === "ADMINISTRADOR";
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (!user) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    if (!isAdmin) {
+      router.replace("/login?motivo=permisos");
+    }
+  }, [isAdmin, isLoading, pathname, router, user]);
+
+  if (isLoading || !user) {
+    return (
+      <AccessState
+        icon={<LoaderCircle className="ow-spin" size={16} />}
+        eyebrow="VERIFICANDO PERMISOS"
+        title="Un momento."
+        description="Estamos comprobando tu sesión antes de abrir el estudio."
+      />
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <AccessState
+        icon={<ShieldAlert size={16} />}
+        eyebrow="ACCESO RESTRINGIDO"
+        title="Esta sección es solo para administradores."
+        description="Tu cuenta puede comprar y ver sus pedidos, pero no administrar el catálogo ni los pedidos de la tienda."
+        actions={
+          <>
+            <Link href="/login?motivo=permisos" className="ow-primary-button">
+              Ingresar con otra cuenta <ArrowUpRight size={16} />
+            </Link>
+            <Link href="/catalogo" className="ow-outline-button">
+              Volver al catálogo
+            </Link>
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <div className="ow-admin">
@@ -58,11 +116,32 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="ow-breadcrumb">Only Wear <span>/</span> Administración</div>
           <div className="ow-admin-profile">
             <span className="ow-avatar">OW</span>
-            <span>Equipo Only Wear</span>
+            <span>{user.nombre || user.email}</span>
           </div>
         </header>
         <main className="ow-admin-content">{children}</main>
       </div>
+    </div>
+  );
+}
+
+interface AccessStateProps {
+  icon: ReactNode;
+  eyebrow: string;
+  title: string;
+  description: string;
+  actions?: ReactNode;
+}
+
+function AccessState({ icon, eyebrow, title, description, actions }: AccessStateProps) {
+  return (
+    <div className="ow-store ow-auth-page">
+      <section className="ow-auth-card">
+        <span className="ow-eyebrow ow-eyebrow-dark">{icon} {eyebrow}</span>
+        <h1>{title}</h1>
+        <p>{description}</p>
+        {actions && <div className="ow-auth-actions">{actions}</div>}
+      </section>
     </div>
   );
 }

@@ -3,13 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, LoaderCircle, LogOut, ShieldCheck } from "lucide-react";
-import { apiService, clearToken, getToken } from "@/services/api";
+import { ArrowRight, Check, LoaderCircle, LogOut, ShieldCheck, Store } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { apiService } from "@/services/api";
 
 type Mode = "login" | "register";
 
+const roleLabels: Record<string, string> = {
+  CLIENTE: "Cliente",
+  ADMINISTRADOR: "Administrador",
+  VENDEDOR: "Vendedor",
+};
+
 export default function LoginPage() {
   const router = useRouter();
+  const { user, isLoading: isAuthLoading, refresh, logout } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,10 +25,14 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-  const [hasSession, setHasSession] = useState(false);
 
   useEffect(() => {
-    setHasSession(Boolean(getToken()));
+    const motivo = new URLSearchParams(window.location.search).get("motivo");
+    if (motivo === "permisos") {
+      setErrorMsg(
+        "Necesitás una cuenta de administrador para entrar al estudio. Si ya iniciaste sesión con otra cuenta, cerrá la sesión e ingresá con la cuenta correcta.",
+      );
+    }
   }, []);
 
   function changeMode(nextMode: Mode): void {
@@ -51,7 +63,9 @@ export default function LoginPage() {
           ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
         });
       }
-      setHasSession(true);
+
+      // Refresca el contexto para que el navbar y los guards vean el rol real.
+      await refresh();
       setSuccessMsg(
         mode === "login"
           ? "Sesión iniciada. Redirigiendo..."
@@ -67,12 +81,28 @@ export default function LoginPage() {
   }
 
   function handleLogout(): void {
-    clearToken();
-    setHasSession(false);
-    setSuccessMsg("Sesión cerrada.");
+    logout();
+    setSuccessMsg("Sesión cerrada. Podés ingresar con otra cuenta.");
+    setErrorMsg("");
   }
 
-  if (hasSession) {
+  if (isAuthLoading) {
+    return (
+      <div className="ow-store ow-auth-page">
+        <section className="ow-auth-card">
+          <span className="ow-eyebrow ow-eyebrow-dark">
+            <LoaderCircle className="ow-spin" size={14} /> VERIFICANDO SESIÓN
+          </span>
+          <h1>Un momento.</h1>
+          <p>Estamos comprobando tu sesión guardada en este navegador.</p>
+        </section>
+      </div>
+    );
+  }
+
+  if (user) {
+    const isAdmin = user.rol === "ADMINISTRADOR";
+
     return (
       <div className="ow-store ow-auth-page">
         <section className="ow-auth-card">
@@ -80,16 +110,41 @@ export default function LoginPage() {
             <ShieldCheck size={14} /> SESIÓN ACTIVA
           </span>
           <h1>Ya iniciaste sesión.</h1>
-          <p>Tu token JWT está guardado en este navegador y se envía al backend en cada compra.</p>
+          <p>
+            Estás como <strong>{user.nombre || user.email}</strong> (
+            {roleLabels[user.rol] ?? user.rol}). Tu token JWT se envía al backend
+            en cada compra.
+          </p>
+
+          {errorMsg && (
+            <div className="ow-notice ow-error-notice" role="alert">
+              {errorMsg}
+            </div>
+          )}
+          {successMsg && (
+            <p className="ow-auth-success">
+              <Check size={15} />
+              {successMsg}
+            </p>
+          )}
+
           <div className="ow-auth-actions">
-            <Link href="/catalogo" className="ow-primary-button">
-              Ir al catálogo <ArrowRight size={16} />
+            {isAdmin ? (
+              <Link href="/admin" className="ow-primary-button">
+                Ir al estudio <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <Link href="/catalogo" className="ow-primary-button">
+                Ir al catálogo <ArrowRight size={16} />
+              </Link>
+            )}
+            <Link href="/mis-pedidos" className="ow-outline-button">
+              <Store size={16} /> Mis pedidos
             </Link>
             <button type="button" className="ow-outline-button" onClick={handleLogout}>
               <LogOut size={16} /> Cerrar sesión
             </button>
           </div>
-          {successMsg && <p className="ow-auth-success"><Check size={15} />{successMsg}</p>}
         </section>
       </div>
     );

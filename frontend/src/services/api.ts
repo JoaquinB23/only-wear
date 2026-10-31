@@ -1,5 +1,6 @@
 import type {
   AuthResponse,
+  AuthUser,
   CreateCatalogDto,
   CreateCheckoutDto,
   CreateTalleProductoDto,
@@ -112,6 +113,11 @@ export class ApiService {
     return result;
   }
 
+  // Datos frescos del usuario autenticado, incluido su rol actual
+  async me(): Promise<AuthUser> {
+    return this.request<AuthUser>("/auth/me");
+  }
+
   // Catálogo público
   async getProductos(): Promise<Producto[]> {
     return this.request<Producto[]>("/catalog");
@@ -198,6 +204,11 @@ export class ApiService {
     return this.request<PaymentSyncResponse>(
       `/payments/sync?paymentId=${encodeURIComponent(paymentId)}`,
     );
+  }
+
+  // Pedidos del usuario autenticado (HU7)
+  async getMisPedidos(): Promise<Pedido[]> {
+    return this.request<Pedido[]>("/orders/mine");
   }
 
   // Administración de pedidos (protegida)

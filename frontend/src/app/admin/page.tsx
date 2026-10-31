@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
+import { useAuth } from "@/hooks/useAuth";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService } from "@/services/api";
 import type { EstadoPedido, Pedido, Producto } from "@/types";
 
@@ -29,8 +31,11 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<Pedido[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const { user } = useAuth();
+  const isAdmin = user?.rol === "ADMINISTRADOR";
 
   useEffect(() => {
+    if (!isAdmin) return;
     let isCurrent = true;
 
     async function load(): Promise<void> {
@@ -46,7 +51,7 @@ export default function AdminDashboardPage() {
         setOrders(nextOrders);
       } catch (error) {
         if (!isCurrent) return;
-        setLoadError(error instanceof Error ? error.message : "No se pudo cargar el resumen.");
+        setLoadError(errorMessage(error, "No se pudo cargar el resumen."));
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -56,7 +61,7 @@ export default function AdminDashboardPage() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [isAdmin]);
 
   const totalStock = products.reduce(
     (sum, product) => sum + product.talles.reduce((sizeSum, size) => sizeSum + size.stock, 0),

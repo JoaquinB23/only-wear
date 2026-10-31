@@ -92,8 +92,16 @@ export interface Pedido {
 }
 
 // Autenticación
+export interface AuthUser {
+  id: string;
+  email: string;
+  nombre?: string | null;
+  rol: Rol;
+}
+
 export interface AuthResponse {
   access_token: string;
+  usuario: AuthUser;
 }
 
 export interface RegisterDto {

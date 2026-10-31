@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, LoaderCircle, PackageCheck, Truck, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
+import { useAuth } from "@/hooks/useAuth";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService } from "@/services/api";
 import type { EstadoPedido, Pedido } from "@/types";
 
@@ -39,10 +41,6 @@ const nextStatusMap: Record<EstadoPedido, EstadoPedido | null> = {
   ENTREGADO: null,
 };
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Ocurrió un error inesperado.";
-}
-
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Pedido[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -50,6 +48,8 @@ export default function AdminOrdersPage() {
   const [filter, setFilter] = useState<EstadoPedido | "TODOS">("TODOS");
   const [notice, setNotice] = useState("");
   const [updatingId, setUpdatingId] = useState("");
+  const { user } = useAuth();
+  const isAdmin = user?.rol === "ADMINISTRADOR";
 
   const loadOrders = useCallback(async () => {
     setIsLoading(true);
@@ -64,8 +64,9 @@ export default function AdminOrdersPage() {
   }, []);
 
   useEffect(() => {
+    if (!isAdmin) return;
     void loadOrders();
-  }, [loadOrders]);
+  }, [isAdmin, loadOrders]);
 
   const filteredOrders = orders.filter((order) => filter === "TODOS" || order.estado === filter);
 

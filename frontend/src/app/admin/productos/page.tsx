@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Check, Eye, EyeOff, ImagePlus, LoaderCircle, PackagePlus, Pencil, Plus, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
+import { useAuth } from "@/hooks/useAuth";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService } from "@/services/api";
 import type { CreateCatalogDto, Producto } from "@/types";
 
@@ -26,10 +28,6 @@ const emptyForm: ProductForm = {
 
 const availableSizes = new Set(["S", "M", "L", "XL", "XXL"]);
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Ocurrió un error inesperado.";
-}
-
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Producto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,6 +37,8 @@ export default function AdminProductsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<ProductForm>(emptyForm);
   const [notice, setNotice] = useState("");
+  const { user } = useAuth();
+  const isAdmin = user?.rol === "ADMINISTRADOR";
 
   const reloadProducts = useCallback(async () => {
     setIsLoading(true);
@@ -53,8 +53,9 @@ export default function AdminProductsPage() {
   }, []);
 
   useEffect(() => {
+    if (!isAdmin) return;
     void reloadProducts();
-  }, [reloadProducts]);
+  }, [isAdmin, reloadProducts]);
 
   function openCreateForm(): void {
     setEditingProduct(null);
