@@ -2,7 +2,7 @@
 
 Only Wear es una aplicación web para personalizar remeras y administrar un catálogo de productos. El repositorio contiene un frontend, una API REST y una base de datos PostgreSQL.
 
-> El proyecto está en desarrollo. Algunas partes de la API —como el carrito y los pagos— todavía son esqueletos y no persisten ni procesan operaciones.
+> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout y la administración de pedidos ya están integrados; quedan pendientes el flujo de pagos con Mercado Pago y los diseños personalizados persistidos.
 
 ## Tecnologías
 
@@ -19,18 +19,19 @@ Only Wear es una aplicación web para personalizar remeras y administrar un cat�
 
 ### Implementadas
 
-- Registro de usuarios e inicio de sesión. Las contraseñas se almacenan hasheadas y la API devuelve un token JWT.
+- Registro de usuarios e inicio de sesión. Las contraseñas se almacenan hasheadas y la API devuelve un token JWT que incluye el rol.
+- Roles `CLIENTE` y `ADMINISTRADOR` aplicados con `JwtAuthGuard` + `RolesGuard` en catálogo y pedidos.
 - Consulta del catálogo público y de sus variantes por talle.
 - Administración del catálogo mediante operaciones para crear, editar, ocultar y consultar productos, además de administrar talles, precios y stock.
-- Consulta de pedidos, filtro opcional por estado y actualización del estado con validación de transiciones.
-- Interfaz beta para cargar una imagen PNG/JPEG, moverla o escalarla sobre una remera, elegir talle y mostrar un precio de referencia.
+- Checkout autenticado que crea el pedido, valida stock y calcula el precio en el servidor.
+- Pedidos: el cliente ve los suyos en `GET /orders/mine`; el administrador lista todos, filtra por estado y actualiza el estado con validación de transiciones.
+- Interfaz del personalizador para cargar una imagen PNG/JPEG, moverla o escalarla sobre una remera y elegir talle.
 
 ### En desarrollo o pendientes de integración
 
-- La interfaz del personalizador todavía no se conecta al catálogo, carrito, pedidos ni backend: al agregar al carrito muestra una confirmación local.
-- Los endpoints de `/cart` son actualmente respuestas de ejemplo; no guardan ni modifican carritos.
-- Existe un módulo de pagos, pero todavía no expone endpoints ni realiza cobros. `MP_ACCESS_TOKEN` está reservado para una futura integración con Mercado Pago.
-- Los endpoints marcados para administración usan decoradores de rol, pero en los controladores de catálogo y pedidos todavía no se aplica el guard JWT. No deben considerarse protegidos por autorización en este estado.
+- La persistencia de los diseños personalizados y la subida de imágenes a Cloudinary todavía no están implementadas: el personalizador arma la vista previa en el navegador.
+- Los endpoints de `/cart` son respuestas de ejemplo; el carrito real vive en el frontend con Zustand y todavía no se persiste entre recargas.
+- Mercado Pago tiene endpoints de preferencia, webhook y sincronización, pero falta probarlos contra el sandbox real con `MP_ACCESS_TOKEN`.
 
 ## Requisitos
 
@@ -112,10 +113,28 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `DATABASE_URL` | URL de conexión de Prisma a PostgreSQL. Compose la configura para el contenedor del backend; para una ejecución local del backend debe definirse en `backend/.env`. |
 | `JWT_SECRET` | Secreto usado para firmar y verificar tokens JWT. |
 | `NEXT_PUBLIC_API_URL` | URL base de la API para el frontend. Compose usa `http://localhost:3001`. |
-| `MP_ACCESS_TOKEN` | Reservada para la futura integración de Mercado Pago; no se usa actualmente. |
-| `CLOUDINARY_URL` | Reservada para una futura integración de almacenamiento de imágenes; no se usa actualmente. |
+| `MP_ACCESS_TOKEN` | Access token de Mercado Pago (sandbox o producción). Sin este valor, los endpoints de pago devuelven un error controlado. |
+| `CLOUDINARY_URL` | Reservada para la futura integración de almacenamiento de imágenes; todavía no se usa. |
+| `ADMIN_EMAIL` | Email del administrador que crea `npm run db:seed`. |
+| `ADMIN_PASSWORD` | Contraseña del administrador si el seed crea el usuario (mínimo 8 caracteres). |
+| `ADMIN_NOMBRE` | Nombre visible del administrador creado por el seed. |
 
 El archivo `.env.example` contiene valores para desarrollo local. No guardes credenciales reales en el repositorio.
+
+## Crear un administrador de prueba
+
+El seed usa `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NOMBRE` desde `backend/.env`. Con la base de datos levantada y las migraciones aplicadas:
+
+```powershell
+Set-Location backend
+npm run db:seed
+```
+
+- Si el email no existe, crea el usuario con rol `ADMINISTRADOR` y la contraseña indicada.
+- Si el email ya existe, solo lo promueve a `ADMINISTRADOR` y conserva su contraseña original.
+- Los valores por defecto de desarrollo son `admin@onlywear.local` / `admin12345`.
+
+Después podés iniciar sesión en <http://localhost:3000/login> y entrar al panel en `/admin`. Un usuario `CLIENTE` que intente abrir `/admin` es redirigido al login con un mensaje de permisos.
 
 ## API REST
 
@@ -126,8 +145,9 @@ La API corre por defecto en el puerto `3001`. La especificación interactiva de 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | `GET` | `/` | Verifica la API y devuelve un saludo. |
-| `POST` | `/auth/register` | Registra un usuario. Recibe `email`, `password` (mínimo 8 caracteres) y `nombre` opcional; devuelve `access_token`. |
-| `POST` | `/auth/login` | Inicia sesión con `email` y `password`; devuelve `access_token`. |
+| `POST` | `/auth/register` | Registra un usuario. Recibe `email`, `password` (mínimo 8 caracteres) y `nombre` opcional; devuelve `access_token` y `usuario` (incluido el rol). |
+| `POST` | `/auth/login` | Inicia sesión con `email` y `password`; devuelve `access_token` y `usuario`. |
+| `GET` | `/auth/me` | Requiere JWT. Devuelve los datos actuales del usuario autenticado, incluido su rol. |
 
 ### Catálogo
 
@@ -145,7 +165,7 @@ La API corre por defecto en el puerto `3001`. La especificación interactiva de 
 | `PATCH` | `/catalog/:productId/talles/:sizeId` | Actualiza precio o stock de un talle. |
 | `DELETE` | `/catalog/:productId/talles/:sizeId` | Elimina un talle, salvo que ya esté asociado a un ítem de pedido. |
 
-Las rutas de escritura y administración están pensadas para administradores, pero la autorización todavía no está aplicada en los controladores.
+Las rutas `GET /catalog/admin`, `GET /catalog/admin/:id` y todas las de escritura requieren JWT con rol `ADMINISTRADOR`. Sin token devuelven `401`; con un token de cliente, `403`.
 
 ### Carrito (prototipo)
 
@@ -161,15 +181,21 @@ Las rutas de escritura y administración están pensadas para administradores, p
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `GET` | `/orders` | Lista pedidos; acepta el filtro opcional `?estado=PENDIENTE`. |
-| `GET` | `/orders/:id` | Obtiene un pedido por UUID. |
-| `PATCH` | `/orders/:id/status` | Cambia el estado del pedido según las transiciones permitidas. |
+| `GET` | `/orders` | Solo administrador. Lista todos los pedidos; acepta el filtro opcional `?estado=PENDIENTE`. |
+| `GET` | `/orders/mine` | Requiere JWT. Lista los pedidos del usuario autenticado, del más reciente al más viejo. |
+| `GET` | `/orders/:id` | Requiere JWT. Devuelve el pedido si pertenece al usuario o si quien consulta es administrador. |
+| `PATCH` | `/orders/:id/status` | Solo administrador. Cambia el estado del pedido según las transiciones permitidas. |
 
-Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO` y `ENTREGADO`. Estas rutas están pensadas para administradores, pero aún no tienen el guard JWT aplicado. En este momento no hay un endpoint para crear pedidos.
+Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO` y `ENTREGADO`. El alta de pedidos se hace con `POST /checkout`.
 
-### Pagos
+### Checkout y pagos
 
-El módulo `/payments` está registrado en la aplicación, pero no tiene rutas implementadas todavía.
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/checkout` | Requiere JWT. Crea el pedido, valida stock y calcula el total en el servidor. |
+| `POST` | `/payments/preference` | Requiere JWT. Recibe `{ "pedidoId": "uuid" }` y devuelve el link de Checkout Pro. |
+| `POST` | `/payments/webhook` | Notificación de Mercado Pago (sin JWT). Responde `200` rápido. |
+| `GET` | `/payments/sync?paymentId=...` | Sincroniza el estado de un pago con el pedido. |
 
 ## Comandos útiles
 
@@ -179,6 +205,7 @@ Los comandos del backend se ejecutan desde `backend/`; los del frontend, desde `
 | --- | --- | --- |
 | Backend | `npm run start:dev` | Inicia NestJS en modo desarrollo con recarga. |
 | Backend | `npm run build` | Compila la API. |
+| Backend | `npm run db:seed` | Crea o promueve el administrador definido en `backend/.env`. |
 | Backend | `npm test` | Ejecuta las pruebas unitarias. |
 | Backend | `npm run test:e2e` | Ejecuta las pruebas end-to-end. |
 | Frontend | `npm run dev` | Inicia Next.js en modo desarrollo. |
