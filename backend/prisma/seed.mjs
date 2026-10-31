@@ -1,0 +1,48 @@
+import 'dotenv/config';
+import { createRequire } from 'node:module';
+
+// El proyecto usa Prisma 7 con el adaptador pg. Este script corre con Node
+// directamente (sin ts-node) para que `npm run db:seed` funcione en Windows.
+const require = createRequire(import.meta.url);
+const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
+const bcrypt = require('bcrypt');
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error('Falta DATABASE_URL en el entorno. Revisá backend/.env.');
+  process.exit(1);
+}
+
+const email = (process.env.ADMIN_EMAIL ?? 'admin@onlywear.local').trim().toLowerCase();
+const password = process.env.ADMIN_PASSWORD ?? 'admin12345';
+const nombre = process.env.ADMIN_NOMBRE ?? 'Administrador Only Wear';
+
+if (password.length < 8) {
+  console.error('ADMIN_PASSWORD debe tener al menos 8 caracteres.');
+  process.exit(1);
+}
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+
+try {
+  const passwordHash = await bcrypt.hash(password, 10);
+  const usuario = await prisma.usuario.upsert({
+    where: { email },
+    // Si el usuario ya existe solo se promueve a administrador: no se pisa su contraseña.
+    update: { rol: 'ADMINISTRADOR', nombre },
+    create: {
+      email,
+      password: passwordHash,
+      nombre,
+      rol: 'ADMINISTRADOR',
+    },
+  });
+
+  console.log(`Administrador listo: ${usuario.email} (${usuario.id})`);
+  console.log(
+    'Si el usuario ya existía, se conservó su contraseña original. Si es nuevo, usá ADMIN_PASSWORD.',
+  );
+} finally {
+  await prisma.$disconnect();
+}
