@@ -10,7 +10,11 @@ type ResultState =
   | { kind: "loading" }
   | { kind: "ok"; estado: EstadoPedido; estadoPago: string }
   | { kind: "pending"; estadoPago: string }
+  | { kind: "cancelado"; estadoPago: string }
   | { kind: "error"; message: string };
+
+// Un pedido que ya avanzó después del pago también cuenta como pago confirmado.
+const ESTADOS_PAGADOS: EstadoPedido[] = ["PAGADO", "EN_PRODUCCION", "ENVIADO", "ENTREGADO"];
 
 export default function CheckoutResultPage() {
   const [result, setResult] = useState<ResultState>({ kind: "loading" });
@@ -43,8 +47,10 @@ export default function CheckoutResultPage() {
       try {
         const synced = await apiService.syncPayment(id);
         if (!isCurrent) return;
-        if (synced.estado === "PAGADO") {
+        if (ESTADOS_PAGADOS.includes(synced.estado)) {
           setResult({ kind: "ok", estado: synced.estado, estadoPago: synced.estadoPago });
+        } else if (synced.estado === "CANCELADO") {
+          setResult({ kind: "cancelado", estadoPago: synced.estadoPago });
         } else {
           setResult({ kind: "pending", estadoPago: status || synced.estadoPago });
         }
@@ -90,6 +96,21 @@ export default function CheckoutResultPage() {
               Mercado Pago informó el estado <strong>{result.estadoPago}</strong>. Cuando se
               acredite, el pedido se actualizará automáticamente.
             </p>
+          </>
+        )}
+
+        {result.kind === "cancelado" && (
+          <>
+            <span className="ow-checkout-success-icon ow-checkout-success-icon-error"><X size={26} /></span>
+            <h1>El pedido estaba cancelado.</h1>
+            <p>
+              Mercado Pago informó el estado <strong>{result.estadoPago}</strong>, pero el pedido
+              ya no admitía pago, así que no lo marcamos como pagado. Si el dinero se debitó,
+              guardá el identificador del pago y escribinos para gestionar el reembolso.
+            </p>
+            {paymentId && (
+              <p className="ow-form-note">Identificador de pago: {paymentId}</p>
+            )}
           </>
         )}
 

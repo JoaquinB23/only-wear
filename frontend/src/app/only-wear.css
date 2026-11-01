@@ -1987,6 +1987,23 @@
   background: #fbebe8;
 }
 
+.ow-order-action button.ow-pay-button {
+  border-color: #b9d5b4;
+  color: #2f5d34;
+  background: #eef6ec;
+}
+
+.ow-order-action button.ow-pay-button:hover {
+  border-color: #8fbd89;
+  background: #e2f0df;
+}
+
+.ow-order-action button.ow-pay-button:disabled,
+.ow-order-action button.ow-cancel-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .ow-cancelled-label {
   display: inline-flex;
   align-items: center;

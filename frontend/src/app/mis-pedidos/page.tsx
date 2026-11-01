@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Check,
   Clock3,
+  CreditCard,
   LoaderCircle,
   MapPin,
   PackageCheck,
@@ -54,6 +55,7 @@ export default function MisPedidosPage() {
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [cancellingId, setCancellingId] = useState("");
+  const [payingId, setPayingId] = useState("");
 
   const loadOrders = useCallback(async () => {
     setIsLoading(true);
@@ -75,6 +77,27 @@ export default function MisPedidosPage() {
     }
     void loadOrders();
   }, [isAuthLoading, loadOrders, router, user]);
+
+  // Reutiliza el pedido PENDIENTE para generar una nueva preferencia de MP.
+  // Si el backend no puede iniciar el pago, cancela el pedido y libera stock.
+  async function pagarPedido(order: Pedido): Promise<void> {
+    setPayingId(order.id);
+    setActionError("");
+    try {
+      const preference = await apiService.createPreference(order.id);
+      const checkoutUrl = preference.initPoint ?? preference.sandboxInitPoint;
+      if (!checkoutUrl) {
+        throw new Error("Mercado Pago no devolvió un link de pago.");
+      }
+      window.location.assign(checkoutUrl);
+    } catch (error) {
+      setActionError(`No se pudo iniciar el pago. ${errorMessage(error)}`);
+      // El pedido pudo quedar cancelado por la limpieza de huérfanos.
+      void loadOrders();
+    } finally {
+      setPayingId("");
+    }
+  }
 
   async function cancelarPedido(order: Pedido): Promise<void> {
     const confirmado = window.confirm(
@@ -211,6 +234,21 @@ export default function MisPedidosPage() {
                             <span className="ow-order-date">
                               Actualizado: {fecha(order.updatedAt)}
                             </span>
+                          )}
+                          {pagoPendiente && (
+                            <button
+                              type="button"
+                              className="ow-pay-button"
+                              disabled={payingId === order.id || cancellingId === order.id}
+                              onClick={() => void pagarPedido(order)}
+                            >
+                              {payingId === order.id ? (
+                                <LoaderCircle className="ow-spin" size={15} />
+                              ) : (
+                                <CreditCard size={15} />
+                              )}
+                              {order.mpPreferenceId ? "Reintentar pago" : "Pagar ahora"}
+                            </button>
                           )}
                           <button
                             type="button"

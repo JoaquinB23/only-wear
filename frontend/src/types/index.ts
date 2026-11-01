@@ -90,6 +90,9 @@ export interface Pedido {
   updatedAt: string;
   direccionEntrega?: string | null;
   mpPaymentId?: string | null;
+  mpPreferenceId?: string | null;
+  mpPreferenceExpiresAt?: string | null;
+  revisionPago?: string | null;
 }
 
 // Autenticación
@@ -137,6 +140,7 @@ export interface PreferenceResponse {
   preferenceId: string | null;
   initPoint: string | null;
   sandboxInitPoint: string | null;
+  expiresAt?: string;
 }
 
 export interface PaymentSyncResponse {

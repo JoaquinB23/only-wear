@@ -8,6 +8,7 @@ export const ZONA_COBERTURA = ["resistencia"];
 export function normalizarLocalidad(texto: string): string {
   return texto
     .trim()
+    .replace(/\s+/g, " ")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
