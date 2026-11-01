@@ -1,4 +1,6 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
+import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
@@ -9,7 +11,11 @@ describe('OrdersController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [OrdersController],
-      providers: [OrdersService, { provide: PrismaService, useValue: {} }],
+      providers: [
+        OrdersService,
+        { provide: PrismaService, useValue: {} },
+        { provide: PaymentsService, useValue: { expirarPreferencia: jest.fn() } },
+      ],
     }).compile();
 
     controller = module.get<OrdersController>(OrdersController);

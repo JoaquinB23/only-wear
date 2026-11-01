@@ -1,20 +1,55 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 
 describe('PaymentsController', () => {
+  const payments = {
+    procesarNotificacion: jest.fn(async () => undefined),
+    sincronizarPago: jest.fn(),
+    crearPreferencia: jest.fn(),
+  };
   let controller: PaymentsController;
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PaymentsController],
-      providers: [{ provide: PaymentsService, useValue: {} }],
+      providers: [{ provide: PaymentsService, useValue: payments }],
     }).compile();
 
     controller = module.get<PaymentsController>(PaymentsController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  it('acknowledges the webhook immediately and processes it in the background', () => {
+    const result = controller.webhook(
+      { type: 'payment', data: { id: 123 } },
+      {},
+    );
+
+    expect(result).toEqual({ received: true });
+    expect(payments.procesarNotificacion).toHaveBeenCalledWith(
+      'payment',
+      '123',
+    );
+  });
+
+  it('accepts the query string format used by Mercado Pago', () => {
+    controller.webhook({}, { topic: 'payment', id: '456' });
+
+    expect(payments.procesarNotificacion).toHaveBeenCalledWith(
+      'payment',
+      '456',
+    );
+  });
+
+  it('ignores notifications without a payment id', () => {
+    const result = controller.webhook({ type: 'payment' }, {});
+
+    expect(result).toEqual({ received: true });
+    expect(payments.procesarNotificacion).toHaveBeenCalledWith(
+      'payment',
+      undefined,
+    );
   });
 });

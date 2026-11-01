@@ -26,15 +26,19 @@ export class PaymentsController {
   }
 
   // Lo llama Mercado Pago (sin JWT). Acepta el formato del body y el de query string.
+  // Responde 200 al instante y procesa en segundo plano: MP reintenta si tardamos.
   @Post('webhook')
   @HttpCode(200)
-  async webhook(@Body() body: MpWebhookBody, @Query() query: Record<string, string>) {
+  webhook(@Body() body: MpWebhookBody, @Query() query: Record<string, string>) {
     const tipo = body?.type ?? query.type ?? query.topic;
     const paymentId = body?.data?.id ?? query['data.id'] ?? query.id;
-    await this.paymentsService.procesarNotificacion(
+
+    // procesarNotificacion captura todos sus errores; no hay unhandled rejection.
+    void this.paymentsService.procesarNotificacion(
       tipo,
       paymentId !== undefined ? String(paymentId) : undefined,
     );
+
     return { received: true };
   }
 

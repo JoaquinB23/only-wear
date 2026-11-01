@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { jest } from '@jest/globals';
 import { EstadoPedido, Rol, TipoItem } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
+import type { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrdersService } from './orders.service';
 
@@ -17,6 +18,9 @@ describe('OrdersService', () => {
     },
     $transaction: jest.fn(),
   };
+  const payments = {
+    expirarPreferencia: jest.fn(),
+  };
   let service: OrdersService;
 
   const cliente: AuthenticatedUser = {
@@ -30,7 +34,11 @@ describe('OrdersService', () => {
     prisma.$transaction.mockImplementation(
       async (callback: (tx: typeof prisma) => Promise<unknown>) => callback(prisma),
     );
-    service = new OrdersService(prisma as unknown as PrismaService);
+    payments.expirarPreferencia.mockResolvedValue(undefined);
+    service = new OrdersService(
+      prisma as unknown as PrismaService,
+      payments as unknown as PaymentsService,
+    );
   });
 
   it('filters the admin order list by state', async () => {
@@ -149,6 +157,7 @@ describe('OrdersService', () => {
         id: 'order-id',
         usuarioId: 'client-id',
         estado: EstadoPedido.PENDIENTE,
+        mpPreferenceId: 'pref-1',
         items: [
           { tipo: TipoItem.CATALOGO, talleProductoId: 'talle-1', cantidad: 2 },
           { tipo: TipoItem.PERSONALIZADO, talleProductoId: null, cantidad: 1 },
@@ -157,6 +166,7 @@ describe('OrdersService', () => {
       .mockResolvedValueOnce({
         id: 'order-id',
         estado: EstadoPedido.CANCELADO,
+        mpPreferenceId: 'pref-1',
         items: [],
       });
     prisma.pedido.updateMany.mockResolvedValue({ count: 1 });
@@ -174,6 +184,31 @@ describe('OrdersService', () => {
       data: { stock: { increment: 2 } },
     });
     expect(result?.estado).toBe(EstadoPedido.CANCELADO);
+    expect(payments.expirarPreferencia).toHaveBeenCalledWith(
+      'pref-1',
+      'pedido cancelado',
+    );
+  });
+
+  it('does not try to expire a preference when the order had none', async () => {
+    prisma.pedido.findUnique
+      .mockResolvedValueOnce({
+        id: 'order-id',
+        usuarioId: 'client-id',
+        estado: EstadoPedido.PENDIENTE,
+        mpPreferenceId: null,
+        items: [],
+      })
+      .mockResolvedValueOnce({
+        id: 'order-id',
+        estado: EstadoPedido.CANCELADO,
+        items: [],
+      });
+    prisma.pedido.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.cancelar('order-id', cliente);
+
+    expect(payments.expirarPreferencia).not.toHaveBeenCalled();
   });
 
   it('rejects cancelling another user order', async () => {

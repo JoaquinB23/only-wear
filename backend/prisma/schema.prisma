@@ -102,8 +102,13 @@ model Pedido {
   total       Decimal      @db.Decimal(10, 2)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
-  direccionEntrega String?
-  mpPaymentId      String?
+  direccionEntrega      String?
+  mpPaymentId           String?
+  mpPreferenceId        String?
+  mpPreferenceExpiresAt DateTime?
+  // Pago aprobado sobre un pedido que ya no admite pago (p. ej. CANCELADO):
+  // queda registrado para revisión y reembolso manual.
+  revisionPago          String?
 }
 
 enum TipoItem {

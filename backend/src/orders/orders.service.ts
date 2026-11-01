@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { EstadoPedido, Rol } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
+import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { restaurarStock } from './order-stock';
 
@@ -20,7 +21,10 @@ export class OrdersService {
     [EstadoPedido.CANCELADO]: [],
   };
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentsService,
+  ) {}
 
   findAll(estado?: EstadoPedido) {
     // TODO(orders/cart): ItemPedido IDs remain scalar references until their relations are coordinated.
@@ -136,7 +140,7 @@ export class OrdersService {
    * si dos pedidos de cancelación llegan a la vez.
    */
   async cancelar(id: string, requester: AuthenticatedUser) {
-    return this.prisma.$transaction(async (tx) => {
+    const pedido = await this.prisma.$transaction(async (tx) => {
       const pedido = await tx.pedido.findUnique({
         where: { id },
         include: { items: true },
@@ -181,5 +185,13 @@ export class OrdersService {
         include: { items: true },
       });
     });
+
+    // Best-effort: si el pedido tenía una preferencia de MP, se vence para que
+    // el link no siga usable. Si MP falla, el webhook sigue bloqueando el pago.
+    if (pedido?.mpPreferenceId) {
+      await this.payments.expirarPreferencia(pedido.mpPreferenceId, 'pedido cancelado');
+    }
+
+    return pedido;
   }
 }
