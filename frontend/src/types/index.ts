@@ -8,7 +8,8 @@ export type EstadoPedido =
   | "PAGADO"
   | "EN_PRODUCCION"
   | "ENVIADO"
-  | "ENTREGADO";
+  | "ENTREGADO"
+  | "CANCELADO";
 
 export interface TalleProducto {
   id: string;

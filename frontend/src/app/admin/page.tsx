@@ -24,6 +24,7 @@ const statusLabels: Record<EstadoPedido, string> = {
   EN_PRODUCCION: "En producción",
   ENVIADO: "Enviado",
   ENTREGADO: "Entregado",
+  CANCELADO: "Cancelado",
 };
 
 export default function AdminDashboardPage() {

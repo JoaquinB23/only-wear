@@ -227,6 +227,13 @@ export class ApiService {
       body: JSON.stringify(dto),
     });
   }
+
+  // Cancelación por el dueño o un administrador; devuelve el stock al catálogo
+  async cancelarPedido(id: string): Promise<Pedido> {
+    return this.request<Pedido>(`/orders/${id}/cancel`, {
+      method: "POST",
+    });
+  }
 }
 
 export const apiService = new ApiService();

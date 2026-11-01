@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, LockKeyhole, ShoppingBag } from "lucide-react";
+import { estaEnZona, validarEntregaYPago } from "@/lib/checkout-rules";
 import { apiService, clearToken, getToken } from "@/services/api";
 import { useCartStore } from "@/store/cart-store";
 import type { MetodoPago, Pedido, TipoEntrega } from "@/types";
@@ -56,6 +57,18 @@ export default function CheckoutPage() {
       setErrorMsg(
         `"${missingTalle.title}" no tiene un talle válido del catálogo. Quitalo y volvé a agregarlo desde el catálogo o el personalizador con productos reales.`,
       );
+      return;
+    }
+
+    // RN-02/RN-03: el servidor valida igual, pero avisamos antes de crear el pedido.
+    const ruleError = validarEntregaYPago({
+      metodoPago,
+      tipoEntrega,
+      localidad,
+      direccion,
+    });
+    if (ruleError) {
+      setErrorMsg(ruleError);
       return;
     }
 
@@ -245,6 +258,15 @@ export default function CheckoutPage() {
                     El envío en el día solo está disponible dentro de la zona de Resistencia.
                   </p>
                 )}
+                {localidad.trim() !== "" &&
+                  !estaEnZona(localidad) &&
+                  (cashRequiresPickup || needsAddress) && (
+                    <p className="ow-form-note ow-form-note-error">
+                      {needsAddress
+                        ? `“${localidad.trim()}” está fuera de la zona de envío en el día (Resistencia).`
+                        : `“${localidad.trim()}” está fuera de la zona de pago en efectivo (Resistencia).`}
+                    </p>
+                  )}
 
                 {errorMsg && (
                   <div className="ow-notice ow-error-notice" role="alert">{errorMsg}</div>

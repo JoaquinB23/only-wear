@@ -15,6 +15,7 @@ const statuses: Array<EstadoPedido | "TODOS"> = [
   "EN_PRODUCCION",
   "ENVIADO",
   "ENTREGADO",
+  "CANCELADO",
 ];
 
 const statusLabels: Record<EstadoPedido, string> = {
@@ -23,6 +24,7 @@ const statusLabels: Record<EstadoPedido, string> = {
   EN_PRODUCCION: "En producción",
   ENVIADO: "Enviado",
   ENTREGADO: "Entregado",
+  CANCELADO: "Cancelado",
 };
 
 const statusIcons: Record<EstadoPedido, typeof Clock3> = {
@@ -31,6 +33,7 @@ const statusIcons: Record<EstadoPedido, typeof Clock3> = {
   EN_PRODUCCION: PackageCheck,
   ENVIADO: Truck,
   ENTREGADO: Check,
+  CANCELADO: X,
 };
 
 const nextStatusMap: Record<EstadoPedido, EstadoPedido | null> = {
@@ -39,6 +42,7 @@ const nextStatusMap: Record<EstadoPedido, EstadoPedido | null> = {
   EN_PRODUCCION: "ENVIADO",
   ENVIADO: "ENTREGADO",
   ENTREGADO: null,
+  CANCELADO: null,
 };
 
 export default function AdminOrdersPage() {
@@ -46,7 +50,7 @@ export default function AdminOrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [filter, setFilter] = useState<EstadoPedido | "TODOS">("TODOS");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ text: string; kind: "ok" | "error" } | null>(null);
   const [updatingId, setUpdatingId] = useState("");
   const { user } = useAuth();
   const isAdmin = user?.rol === "ADMINISTRADOR";
@@ -75,13 +79,45 @@ export default function AdminOrdersPage() {
     if (!nextStatus) return;
 
     setUpdatingId(order.id);
-    setNotice("");
+    setNotice(null);
     try {
       const updated = await apiService.updatePedidoStatus(order.id, { estado: nextStatus });
       setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      setNotice(`El pedido ${order.id.slice(0, 8)} avanzó a ${statusLabels[nextStatus]}.`);
+      setNotice({
+        kind: "ok",
+        text: `El pedido ${order.id.slice(0, 8)} avanzó a ${statusLabels[nextStatus]}.`,
+      });
     } catch (error) {
-      setNotice(`No se pudo actualizar el pedido. ${errorMessage(error)}`);
+      // Incluye el 409 del backend con la transición permitida.
+      setNotice({
+        kind: "error",
+        text: `No se pudo actualizar el pedido. ${errorMessage(error)}`,
+      });
+    } finally {
+      setUpdatingId("");
+    }
+  }
+
+  async function cancelOrder(order: Pedido): Promise<void> {
+    const confirmado = window.confirm(
+      `¿Cancelar el pedido #${order.id.slice(0, 8)}? El stock de las prendas vuelve al catálogo.`,
+    );
+    if (!confirmado) return;
+
+    setUpdatingId(order.id);
+    setNotice(null);
+    try {
+      const updated = await apiService.cancelarPedido(order.id);
+      setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setNotice({
+        kind: "ok",
+        text: `El pedido ${order.id.slice(0, 8)} quedó cancelado y el stock volvió al catálogo.`,
+      });
+    } catch (error) {
+      setNotice({
+        kind: "error",
+        text: `No se pudo cancelar el pedido. ${errorMessage(error)}`,
+      });
     } finally {
       setUpdatingId("");
     }
@@ -99,9 +135,13 @@ export default function AdminOrdersPage() {
       </div>
 
       {notice && (
-        <div className="ow-notice" role="status">
-          <Check size={17} />{notice}
-          <button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso"><X size={16} /></button>
+        <div
+          className={notice.kind === "error" ? "ow-notice ow-error-notice" : "ow-notice"}
+          role={notice.kind === "error" ? "alert" : "status"}
+        >
+          {notice.kind === "error" ? <X size={17} /> : <Check size={17} />}
+          {notice.text}
+          <button type="button" onClick={() => setNotice(null)} aria-label="Cerrar aviso"><X size={16} /></button>
         </div>
       )}
       {loadError && (
@@ -170,18 +210,32 @@ export default function AdminOrdersPage() {
                     <small>{order.metodoPago === "MERCADO_PAGO" ? "Mercado Pago" : "Efectivo"}</small>
                   </div>
                   <div className="ow-order-action">
-                    {nextStatus ? (
-                      <button
-                        type="button"
-                        disabled={updatingId === order.id}
-                        onClick={() => void advanceOrder(order)}
-                      >
-                        {updatingId === order.id ? <LoaderCircle className="ow-spin" size={15} /> : null}
-                        Pasar a {statusLabels[nextStatus]} <ArrowRight size={15} />
-                      </button>
-                    ) : (
-                      <span className="ow-delivered-label"><Check size={15} /> Pedido entregado</span>
-                    )}
+                    <div className="ow-order-actions">
+                      {nextStatus ? (
+                        <button
+                          type="button"
+                          disabled={updatingId === order.id}
+                          onClick={() => void advanceOrder(order)}
+                        >
+                          {updatingId === order.id ? <LoaderCircle className="ow-spin" size={15} /> : null}
+                          Pasar a {statusLabels[nextStatus]} <ArrowRight size={15} />
+                        </button>
+                      ) : order.estado === "CANCELADO" ? (
+                        <span className="ow-cancelled-label"><X size={15} /> Pedido cancelado</span>
+                      ) : (
+                        <span className="ow-delivered-label"><Check size={15} /> Pedido entregado</span>
+                      )}
+                      {order.estado === "PENDIENTE" && (
+                        <button
+                          type="button"
+                          className="ow-cancel-button"
+                          disabled={updatingId === order.id}
+                          onClick={() => void cancelOrder(order)}
+                        >
+                          <X size={15} /> Cancelar
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -191,6 +245,7 @@ export default function AdminOrdersPage() {
       </div>
       <p className="ow-admin-disclaimer">
         Las transiciones siguen el flujo Pendiente → Pagado → En producción → Enviado → Entregado.
+        Un pedido pendiente también se puede cancelar: el stock vuelve al catálogo.
       </p>
     </AdminShell>
   );

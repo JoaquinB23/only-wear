@@ -12,6 +12,7 @@ import {
   PackageCheck,
   ShoppingBag,
   Truck,
+  X,
 } from "lucide-react";
 import { formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,6 +26,7 @@ const statusLabels: Record<EstadoPedido, string> = {
   EN_PRODUCCION: "En producción",
   ENVIADO: "Enviado",
   ENTREGADO: "Entregado",
+  CANCELADO: "Cancelado",
 };
 
 const statusIcons: Record<EstadoPedido, typeof Clock3> = {
@@ -33,6 +35,7 @@ const statusIcons: Record<EstadoPedido, typeof Clock3> = {
   EN_PRODUCCION: PackageCheck,
   ENVIADO: Truck,
   ENTREGADO: Check,
+  CANCELADO: X,
 };
 
 function fecha(iso: string): string {
@@ -49,6 +52,8 @@ export default function MisPedidosPage() {
   const [orders, setOrders] = useState<Pedido[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [cancellingId, setCancellingId] = useState("");
 
   const loadOrders = useCallback(async () => {
     setIsLoading(true);
@@ -70,6 +75,24 @@ export default function MisPedidosPage() {
     }
     void loadOrders();
   }, [isAuthLoading, loadOrders, router, user]);
+
+  async function cancelarPedido(order: Pedido): Promise<void> {
+    const confirmado = window.confirm(
+      `¿Cancelar el pedido #${order.id.slice(0, 8)}? El stock de las prendas vuelve al catálogo.`,
+    );
+    if (!confirmado) return;
+
+    setCancellingId(order.id);
+    setActionError("");
+    try {
+      const updated = await apiService.cancelarPedido(order.id);
+      setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (error) {
+      setActionError(`No se pudo cancelar el pedido. ${errorMessage(error)}`);
+    } finally {
+      setCancellingId("");
+    }
+  }
 
   if (isAuthLoading || !user) {
     return (
@@ -103,6 +126,14 @@ export default function MisPedidosPage() {
           {loadError}
           <button type="button" onClick={() => void loadOrders()}>
             Reintentar
+          </button>
+        </div>
+      )}
+      {actionError && (
+        <div className="ow-notice ow-error-notice" role="alert">
+          {actionError}
+          <button type="button" onClick={() => setActionError("")} aria-label="Cerrar aviso">
+            <X size={16} />
           </button>
         </div>
       )}
@@ -161,17 +192,46 @@ export default function MisPedidosPage() {
                     </small>
                   </div>
                   <div className="ow-order-action">
-                    {pagoPendiente ? (
-                      <span className="ow-payment-pending">
-                        <Clock3 size={15} /> Pago pendiente
-                      </span>
-                    ) : order.estado === "ENTREGADO" ? (
-                      <span className="ow-delivered-label">
-                        <Check size={15} /> Pedido entregado
-                      </span>
-                    ) : (
-                      <span className="ow-order-date">Actualizado: {fecha(order.updatedAt)}</span>
-                    )}
+                    <div className="ow-order-actions">
+                      {order.estado === "CANCELADO" ? (
+                        <span className="ow-cancelled-label">
+                          <X size={15} /> Pedido cancelado
+                        </span>
+                      ) : order.estado === "ENTREGADO" ? (
+                        <span className="ow-delivered-label">
+                          <Check size={15} /> Pedido entregado
+                        </span>
+                      ) : order.estado === "PENDIENTE" ? (
+                        <>
+                          {pagoPendiente ? (
+                            <span className="ow-payment-pending">
+                              <Clock3 size={15} /> Pago pendiente
+                            </span>
+                          ) : (
+                            <span className="ow-order-date">
+                              Actualizado: {fecha(order.updatedAt)}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className="ow-cancel-button"
+                            disabled={cancellingId === order.id}
+                            onClick={() => void cancelarPedido(order)}
+                          >
+                            {cancellingId === order.id ? (
+                              <LoaderCircle className="ow-spin" size={15} />
+                            ) : (
+                              <X size={15} />
+                            )}
+                            Cancelar pedido
+                          </button>
+                        </>
+                      ) : (
+                        <span className="ow-order-date">
+                          Actualizado: {fecha(order.updatedAt)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
                 {order.direccionEntrega && (

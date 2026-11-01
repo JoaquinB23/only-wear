@@ -1742,6 +1742,11 @@
   font-size: 9px;
 }
 
+.ow-form-note-error {
+  color: #a44a3f;
+  font-weight: 600;
+}
+
 .ow-modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -1883,6 +1888,11 @@
   background: #edf4f6;
 }
 
+.status-cancelado {
+  color: #a44a3f;
+  background: #fdf1ef;
+}
+
 .ow-order-date {
   color: #8f9890;
   font-size: 9px;
@@ -1937,6 +1947,14 @@
   justify-content: flex-end;
 }
 
+.ow-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .ow-order-action button {
   display: inline-flex;
   min-height: 36px;
@@ -1956,6 +1974,26 @@
 .ow-order-action button:hover {
   border-color: #a7c5a3;
   background: #edf5eb;
+}
+
+.ow-order-action button.ow-cancel-button {
+  border-color: #f0d9d5;
+  color: #a44a3f;
+  background: #fdf5f3;
+}
+
+.ow-order-action button.ow-cancel-button:hover {
+  border-color: #d9a8a0;
+  background: #fbebe8;
+}
+
+.ow-cancelled-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #a44a3f;
+  font-size: 9px;
+  font-weight: 700;
 }
 
 .ow-delivered-label {
