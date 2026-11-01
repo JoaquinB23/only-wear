@@ -2,7 +2,7 @@
 
 Only Wear es una aplicación web para personalizar remeras y administrar un catálogo de productos. El repositorio contiene un frontend, una API REST y una base de datos PostgreSQL.
 
-> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout y la administración de pedidos ya están integrados; quedan pendientes el flujo de pagos con Mercado Pago y los diseños personalizados persistidos.
+> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout, la administración de pedidos y el flujo de pagos con Mercado Pago ya están integrados; quedan pendientes los diseños personalizados persistidos y la subida de imágenes a Cloudinary. El flujo de Mercado Pago está probado con mocks y todavía no contra el sandbox real (ver `docs/PENDIENTES.md`).
 
 ## Tecnologías
 
@@ -23,15 +23,17 @@ Only Wear es una aplicación web para personalizar remeras y administrar un cat�
 - Roles `CLIENTE` y `ADMINISTRADOR` aplicados con `JwtAuthGuard` + `RolesGuard` en catálogo y pedidos.
 - Consulta del catálogo público y de sus variantes por talle.
 - Administración del catálogo mediante operaciones para crear, editar, ocultar y consultar productos, además de administrar talles, precios y stock.
-- Checkout autenticado que crea el pedido, valida stock y calcula el precio en el servidor.
-- Pedidos: el cliente ve los suyos en `GET /orders/mine`; el administrador lista todos, filtra por estado y actualiza el estado con validación de transiciones.
+- Checkout autenticado que crea el pedido, valida stock y calcula el precio en el servidor. Aplica RN-01 (precio por talle), RN-02 (efectivo solo en Resistencia) y RN-03 (envío en el día solo en Resistencia). La comparación de localidad ignora mayúsculas, tildes y espacios de más.
+- Pedidos: el cliente ve los suyos en `GET /orders/mine`; el administrador lista todos, filtra por estado y actualiza el estado con validación de transiciones (RN-04: no se pasa a `ENVIADO` sin `PAGADO` o `EN_PRODUCCION`).
+- Cancelación de pedidos `PENDIENTES` con `POST /orders/:id/cancel`: pasa el pedido a `CANCELADO` y devuelve el stock de los ítems de catálogo en una transacción.
+- Pagos con Mercado Pago: preferencia de Checkout Pro con vencimiento configurable, webhook idempotente y sincronización manual del pago. Si no se puede crear la preferencia, el pedido huérfano se cancela y libera el stock.
 - Interfaz del personalizador para cargar una imagen PNG/JPEG, moverla o escalarla sobre una remera y elegir talle.
 
 ### En desarrollo o pendientes de integración
 
 - La persistencia de los diseños personalizados y la subida de imágenes a Cloudinary todavía no están implementadas: el personalizador arma la vista previa en el navegador.
 - Los endpoints de `/cart` son respuestas de ejemplo; el carrito real vive en el frontend con Zustand y todavía no se persiste entre recargas.
-- Mercado Pago tiene endpoints de preferencia, webhook y sincronización, pero falta probarlos contra el sandbox real con `MP_ACCESS_TOKEN`.
+- El flujo de Mercado Pago está cubierto con mocks, pero falta probarlo contra el sandbox real: no hay `MP_ACCESS_TOKEN` en el entorno de desarrollo. Ver `docs/PENDIENTES.md`.
 
 ## Requisitos
 
@@ -82,15 +84,17 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 
    Si cambiaste usuario, contraseña o base de datos en `.env`, actualizá también `DATABASE_URL`. No uses el secreto de ejemplo en un entorno compartido o productivo.
 
-3. Instalá dependencias, generá el cliente Prisma y sincronizá el esquema. En una terminal:
+3. Instalá dependencias, generá el cliente Prisma y aplicá las migraciones. En una terminal:
 
    ```powershell
    Set-Location backend
    npm install
    npx prisma generate
-   npx prisma db push
+   npx prisma migrate deploy
    npm run start:dev
    ```
+
+   `prisma migrate deploy` aplica las migraciones versionadas de `backend/prisma/migrations` sin pedir confirmación. Es el comando que hay que usar también al desplegar en cualquier entorno. Para crear una migración nueva durante el desarrollo se usa `npx prisma migrate dev --name <nombre>` y después `npx prisma generate`.
 
 4. En otra terminal, instalá las dependencias del frontend e iniciá Next.js:
 
@@ -113,7 +117,10 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `DATABASE_URL` | URL de conexión de Prisma a PostgreSQL. Compose la configura para el contenedor del backend; para una ejecución local del backend debe definirse en `backend/.env`. |
 | `JWT_SECRET` | Secreto usado para firmar y verificar tokens JWT. |
 | `NEXT_PUBLIC_API_URL` | URL base de la API para el frontend. Compose usa `http://localhost:3001`. |
-| `MP_ACCESS_TOKEN` | Access token de Mercado Pago (sandbox o producción). Sin este valor, los endpoints de pago devuelven un error controlado. |
+| `MP_ACCESS_TOKEN` | Access token de Mercado Pago (sandbox o producción). Sin este valor, los endpoints de pago devuelven un error controlado (`503`). |
+| `MP_PREFERENCE_TTL_MINUTES` | Minutos de validez de la preferencia de Mercado Pago. Por defecto `30`; se limita a `1440` (24 horas). |
+| `FRONTEND_URL` | URL del frontend usada en las `back_urls` de Mercado Pago. Por defecto `http://localhost:3000`. |
+| `API_PUBLIC_URL` | URL pública del backend para que Mercado Pago envíe el webhook (`/payments/webhook`). Si falta, no se registra `notification_url` y queda la sincronización manual. |
 | `CLOUDINARY_URL` | Reservada para la futura integración de almacenamiento de imágenes; todavía no se usa. |
 | `ADMIN_EMAIL` | Email del administrador que crea `npm run db:seed`. |
 | `ADMIN_PASSWORD` | Contraseña del administrador si el seed crea el usuario (mínimo 8 caracteres). |
@@ -184,18 +191,39 @@ Las rutas `GET /catalog/admin`, `GET /catalog/admin/:id` y todas las de escritur
 | `GET` | `/orders` | Solo administrador. Lista todos los pedidos; acepta el filtro opcional `?estado=PENDIENTE`. |
 | `GET` | `/orders/mine` | Requiere JWT. Lista los pedidos del usuario autenticado, del más reciente al más viejo. |
 | `GET` | `/orders/:id` | Requiere JWT. Devuelve el pedido si pertenece al usuario o si quien consulta es administrador. |
-| `PATCH` | `/orders/:id/status` | Solo administrador. Cambia el estado del pedido según las transiciones permitidas. |
+| `PATCH` | `/orders/:id/status` | Solo administrador. Cambia el estado del pedido según las transiciones permitidas. Rechaza `CANCELADO` con `409`. |
+| `POST` | `/orders/:id/cancel` | Requiere JWT. El dueño o un administrador cancela un pedido `PENDIENTE`; devuelve el stock y responde `409` si el pedido ya no está pendiente. |
 
-Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO` y `ENTREGADO`. El alta de pedidos se hace con `POST /checkout`.
+Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO`, `ENTREGADO` y `CANCELADO`. El alta de pedidos se hace con `POST /checkout`.
+
+`CANCELADO` es un estado final. Se agregó para poder liberar el stock de pedidos que no se van a pagar (cancelación manual del cliente o limpieza de un pedido huérfano cuando falla Mercado Pago). No se puede llegar a `CANCELADO` desde `PATCH /orders/:id/status`; solo con `POST /orders/:id/cancel`, que restaura el stock en la misma transacción. La migración que lo introduce es `20261101094336_pedido_cancelado`; al desplegar hay que correr `npx prisma migrate deploy`.
 
 ### Checkout y pagos
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | `POST` | `/checkout` | Requiere JWT. Crea el pedido, valida stock y calcula el total en el servidor. |
-| `POST` | `/payments/preference` | Requiere JWT. Recibe `{ "pedidoId": "uuid" }` y devuelve el link de Checkout Pro. |
-| `POST` | `/payments/webhook` | Notificación de Mercado Pago (sin JWT). Responde `200` rápido. |
+| `POST` | `/payments/preference` | Requiere JWT. Recibe `{ "pedidoId": "uuid" }` y devuelve el link de Checkout Pro con vencimiento. |
+| `POST` | `/payments/webhook` | Notificación de Mercado Pago (sin JWT). Responde `200` al instante y procesa en segundo plano. |
 | `GET` | `/payments/sync?paymentId=...` | Sincroniza el estado de un pago con el pedido. |
+
+#### Flujo de Mercado Pago
+
+1. `POST /checkout` crea el pedido `PENDIENTE` y descuenta el stock.
+2. `POST /payments/preference` crea la preferencia con `expires: true` y una ventana de `MP_PREFERENCE_TTL_MINUTES` (por defecto 30 minutos). Guarda `mpPreferenceId` y `mpPreferenceExpiresAt` en el pedido.
+3. Si Mercado Pago falla o falta `MP_ACCESS_TOKEN`, el pedido huérfano se pasa a `CANCELADO` en una transacción y se restaura el stock con el mismo helper que usa la cancelación manual. La API responde `503` si falta el token y `502` si Mercado Pago falla.
+4. `POST /payments/webhook` responde `200` y procesa la notificación en segundo plano. El estado del pago se consulta siempre a Mercado Pago; no se confía en el body.
+5. El pedido pasa a `PAGADO` solo si el pago está `approved`, el monto coincide con el total del servidor y el pedido sigue `PENDIENTE`. Las actualizaciones son condicionales (`updateMany`) para que sean idempotentes.
+6. Si llega un pago `approved` sobre un pedido `CANCELADO`, no se cambia el estado ni se toca el stock: se guarda `mpPaymentId` y una nota en `revisionPago` para revisar y reembolsar manualmente. El webhook igual responde `200`.
+7. Al cancelar un pedido con preferencia, se intenta vencer la preferencia en Mercado Pago (`Preference.update`, best-effort). Si Mercado Pago no responde, la cancelación se completa igual y el webhook queda como segunda barrera.
+8. Un pago con monto distinto no marca el pedido como pagado; queda la nota en `revisionPago`.
+
+Los detalles de estados, errores y casos no cubiertos están en `docs/PEDIDOS-Y-PAGOS.md`.
+
+## Documentación
+
+- `docs/PEDIDOS-Y-PAGOS.md`: estados del pedido, cancelación, flujo de Mercado Pago, errores y migraciones.
+- `docs/PENDIENTES.md`: alcance no cubierto en v1, pruebas que faltan contra servicios reales y deuda técnica conocida.
 
 ## Comandos útiles
 
