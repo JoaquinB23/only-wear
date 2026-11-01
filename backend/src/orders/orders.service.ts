@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -8,6 +7,7 @@ import {
 import { EstadoPedido, Rol } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
+import { restaurarStock } from './order-stock';
 
 @Injectable()
 export class OrdersService {
@@ -17,6 +17,7 @@ export class OrdersService {
     [EstadoPedido.EN_PRODUCCION]: [EstadoPedido.ENVIADO],
     [EstadoPedido.ENVIADO]: [EstadoPedido.ENTREGADO],
     [EstadoPedido.ENTREGADO]: [],
+    [EstadoPedido.CANCELADO]: [],
   };
 
   constructor(private readonly prisma: PrismaService) {}
@@ -68,6 +69,13 @@ export class OrdersService {
   }
 
   async updateStatus(id: string, nextStatus: EstadoPedido) {
+    // Cancelar también devuelve stock: no puede hacerse por este endpoint.
+    if (nextStatus === EstadoPedido.CANCELADO) {
+      throw new ConflictException(
+        'Para cancelar un pedido usá la acción Cancelar pedido (POST /orders/:id/cancel).',
+      );
+    }
+
     const pedido = await this.prisma.pedido.findUnique({
       where: { id },
       select: { id: true, estado: true },
@@ -75,6 +83,12 @@ export class OrdersService {
 
     if (!pedido) {
       throw new NotFoundException(`No se encontró el pedido ${id}.`);
+    }
+
+    if (pedido.estado === EstadoPedido.CANCELADO) {
+      throw new ConflictException(
+        'El pedido está cancelado y no admite más cambios de estado.',
+      );
     }
 
     if (pedido.estado === nextStatus) {
@@ -86,14 +100,18 @@ export class OrdersService {
       pedido.estado !== EstadoPedido.PAGADO &&
       pedido.estado !== EstadoPedido.EN_PRODUCCION
     ) {
-      throw new BadRequestException(
+      throw new ConflictException(
         'Un pedido solo puede pasar a ENVIADO desde PAGADO o EN_PRODUCCION.',
       );
     }
 
-    if (!this.allowedTransitions[pedido.estado].includes(nextStatus)) {
-      throw new BadRequestException(
-        `Transición de estado no permitida: ${pedido.estado} → ${nextStatus}.`,
+    const permitidos = this.allowedTransitions[pedido.estado];
+    if (!permitidos.includes(nextStatus)) {
+      const detalle = permitidos.length
+        ? `Desde ${pedido.estado} solo podés pasar a ${permitidos.join(' o ')}.`
+        : `${pedido.estado} es un estado final.`;
+      throw new ConflictException(
+        `Transición de estado no permitida: ${pedido.estado} → ${nextStatus}. ${detalle}`,
       );
     }
 
@@ -109,5 +127,59 @@ export class OrdersService {
     }
 
     return this.findOne(id);
+  }
+
+  /**
+   * Cancela un pedido pendiente y devuelve el stock de los ítems de catálogo.
+   * Solo se permite desde PENDIENTE: si ya se pagó, hace falta un reembolso
+   * (fuera del alcance v1). El updateMany condicional evita restaurar dos veces
+   * si dos pedidos de cancelación llegan a la vez.
+   */
+  async cancelar(id: string, requester: AuthenticatedUser) {
+    return this.prisma.$transaction(async (tx) => {
+      const pedido = await tx.pedido.findUnique({
+        where: { id },
+        include: { items: true },
+      });
+
+      if (!pedido) {
+        throw new NotFoundException(`No se encontró el pedido ${id}.`);
+      }
+
+      if (
+        pedido.usuarioId !== requester.userId &&
+        requester.rol !== Rol.ADMINISTRADOR
+      ) {
+        throw new ForbiddenException('No podés cancelar este pedido.');
+      }
+
+      if (pedido.estado === EstadoPedido.CANCELADO) {
+        throw new ConflictException('El pedido ya está cancelado.');
+      }
+
+      if (pedido.estado !== EstadoPedido.PENDIENTE) {
+        throw new ConflictException(
+          `Solo se pueden cancelar pedidos PENDIENTES. Este pedido está ${pedido.estado}.`,
+        );
+      }
+
+      const cancelado = await tx.pedido.updateMany({
+        where: { id, estado: EstadoPedido.PENDIENTE },
+        data: { estado: EstadoPedido.CANCELADO },
+      });
+
+      if (cancelado.count === 0) {
+        throw new ConflictException(
+          'El estado del pedido cambió mientras lo cancelabas; recargalo e intentá de nuevo.',
+        );
+      }
+
+      await restaurarStock(tx, pedido.items);
+
+      return tx.pedido.findUnique({
+        where: { id },
+        include: { items: true },
+      });
+    });
   }
 }

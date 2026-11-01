@@ -29,6 +29,7 @@ describe('Seguridad de endpoints (roles)', () => {
     findAll: jest.fn(),
     findMine: jest.fn(),
     updateStatus: jest.fn(),
+    cancelar: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -66,6 +67,7 @@ describe('Seguridad de endpoints (roles)', () => {
     catalogService.create.mockResolvedValue({ id: randomUUID(), nombre: 'Test' });
     ordersService.findAll.mockResolvedValue([]);
     ordersService.findMine.mockResolvedValue([]);
+    ordersService.cancelar.mockResolvedValue({ id: randomUUID(), estado: 'CANCELADO' });
   });
 
   afterAll(async () => {
@@ -125,5 +127,20 @@ describe('Seguridad de endpoints (roles)', () => {
       .send({ estado: 'PAGADO' })
       .expect(403);
     expect(ordersService.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('sin token devuelve 401 al cancelar un pedido', async () => {
+    await request(app.getHttpServer())
+      .post(`/orders/${randomUUID()}/cancel`)
+      .expect(401);
+    expect(ordersService.cancelar).not.toHaveBeenCalled();
+  });
+
+  it('un cliente puede pedir la cancelación de su propio pedido', async () => {
+    await request(app.getHttpServer())
+      .post(`/orders/${randomUUID()}/cancel`)
+      .set('Authorization', `Bearer ${clientToken}`)
+      .expect(200);
+    expect(ordersService.cancelar).toHaveBeenCalled();
   });
 });

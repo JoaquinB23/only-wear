@@ -1,6 +1,6 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { jest } from '@jest/globals';
-import { EstadoPedido, Rol } from '@prisma/client';
+import { EstadoPedido, Rol, TipoItem } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrdersService } from './orders.service';
@@ -12,11 +12,24 @@ describe('OrdersService', () => {
       findUnique: jest.fn(),
       updateMany: jest.fn(),
     },
+    talleProducto: {
+      updateMany: jest.fn(),
+    },
+    $transaction: jest.fn(),
   };
   let service: OrdersService;
 
+  const cliente: AuthenticatedUser = {
+    userId: 'client-id',
+    email: 'cliente@onlywear.local',
+    rol: Rol.CLIENTE,
+  };
+
   beforeEach(() => {
     jest.resetAllMocks();
+    prisma.$transaction.mockImplementation(
+      async (callback: (tx: typeof prisma) => Promise<unknown>) => callback(prisma),
+    );
     service = new OrdersService(prisma as unknown as PrismaService);
   });
 
@@ -67,13 +80,8 @@ describe('OrdersService', () => {
       usuarioId: 'other-user',
       items: [],
     });
-    const client: AuthenticatedUser = {
-      userId: 'client-id',
-      email: 'cliente@onlywear.local',
-      rol: Rol.CLIENTE,
-    };
 
-    await expect(service.findOneForUser('order-id', client)).rejects.toThrow(
+    await expect(service.findOneForUser('order-id', cliente)).rejects.toThrow(
       ForbiddenException,
     );
   });
@@ -96,7 +104,7 @@ describe('OrdersService', () => {
     });
   });
 
-  it('rejects sending an unpaid order with a clear error', async () => {
+  it('rejects sending an unpaid order with 409 and a clear error', async () => {
     prisma.pedido.findUnique.mockResolvedValue({
       id: 'order-id',
       estado: EstadoPedido.PENDIENTE,
@@ -104,7 +112,7 @@ describe('OrdersService', () => {
 
     await expect(
       service.updateStatus('order-id', EstadoPedido.ENVIADO),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toThrow(ConflictException);
     await expect(
       service.updateStatus('order-id', EstadoPedido.ENVIADO),
     ).rejects.toThrow(
@@ -113,7 +121,7 @@ describe('OrdersService', () => {
     expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
   });
 
-  it('rejects skipped transitions outside the allowed order flow', async () => {
+  it('rejects skipped transitions with 409 and lists the allowed states', async () => {
     prisma.pedido.findUnique.mockResolvedValue({
       id: 'order-id',
       estado: EstadoPedido.PENDIENTE,
@@ -121,6 +129,111 @@ describe('OrdersService', () => {
 
     await expect(
       service.updateStatus('order-id', EstadoPedido.ENTREGADO),
-    ).rejects.toThrow('Transición de estado no permitida');
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      service.updateStatus('order-id', EstadoPedido.ENTREGADO),
+    ).rejects.toThrow('Desde PENDIENTE solo podés pasar a PAGADO.');
+  });
+
+  it('does not allow cancelling through the status endpoint', async () => {
+    await expect(
+      service.updateStatus('order-id', EstadoPedido.CANCELADO),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.pedido.findUnique).not.toHaveBeenCalled();
+    expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pending order and restores catalog stock', async () => {
+    prisma.pedido.findUnique
+      .mockResolvedValueOnce({
+        id: 'order-id',
+        usuarioId: 'client-id',
+        estado: EstadoPedido.PENDIENTE,
+        items: [
+          { tipo: TipoItem.CATALOGO, talleProductoId: 'talle-1', cantidad: 2 },
+          { tipo: TipoItem.PERSONALIZADO, talleProductoId: null, cantidad: 1 },
+        ],
+      })
+      .mockResolvedValueOnce({
+        id: 'order-id',
+        estado: EstadoPedido.CANCELADO,
+        items: [],
+      });
+    prisma.pedido.updateMany.mockResolvedValue({ count: 1 });
+    prisma.talleProducto.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.cancelar('order-id', cliente);
+
+    expect(prisma.pedido.updateMany).toHaveBeenCalledWith({
+      where: { id: 'order-id', estado: EstadoPedido.PENDIENTE },
+      data: { estado: EstadoPedido.CANCELADO },
+    });
+    expect(prisma.talleProducto.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.talleProducto.updateMany).toHaveBeenCalledWith({
+      where: { id: 'talle-1' },
+      data: { stock: { increment: 2 } },
+    });
+    expect(result?.estado).toBe(EstadoPedido.CANCELADO);
+  });
+
+  it('rejects cancelling another user order', async () => {
+    prisma.pedido.findUnique.mockResolvedValue({
+      id: 'order-id',
+      usuarioId: 'other-user',
+      estado: EstadoPedido.PENDIENTE,
+      items: [],
+    });
+
+    await expect(service.cancelar('order-id', cliente)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects cancelling an order that is not pending', async () => {
+    prisma.pedido.findUnique.mockResolvedValue({
+      id: 'order-id',
+      usuarioId: 'client-id',
+      estado: EstadoPedido.PAGADO,
+      items: [],
+    });
+
+    await expect(service.cancelar('order-id', cliente)).rejects.toThrow(
+      ConflictException,
+    );
+    await expect(service.cancelar('order-id', cliente)).rejects.toThrow(
+      'Solo se pueden cancelar pedidos PENDIENTES.',
+    );
+    expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+    expect(prisma.talleProducto.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects cancelling an already cancelled order', async () => {
+    prisma.pedido.findUnique.mockResolvedValue({
+      id: 'order-id',
+      usuarioId: 'client-id',
+      estado: EstadoPedido.CANCELADO,
+      items: [],
+    });
+
+    await expect(service.cancelar('order-id', cliente)).rejects.toThrow(
+      'El pedido ya está cancelado.',
+    );
+    expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not restore stock if another request cancelled the order first', async () => {
+    prisma.pedido.findUnique.mockResolvedValue({
+      id: 'order-id',
+      usuarioId: 'client-id',
+      estado: EstadoPedido.PENDIENTE,
+      items: [{ tipo: TipoItem.CATALOGO, talleProductoId: 'talle-1', cantidad: 1 }],
+    });
+    prisma.pedido.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.cancelar('order-id', cliente)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(prisma.talleProducto.updateMany).not.toHaveBeenCalled();
   });
 });
