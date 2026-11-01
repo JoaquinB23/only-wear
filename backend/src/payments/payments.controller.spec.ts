@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentsController } from './payments.controller';
@@ -5,6 +6,7 @@ import { PaymentsService } from './payments.service';
 
 describe('PaymentsController', () => {
   const payments = {
+    validarFirmaWebhook: jest.fn(),
     procesarNotificacion: jest.fn(async () => undefined),
     sincronizarPago: jest.fn(),
     crearPreferencia: jest.fn(),
@@ -28,10 +30,31 @@ describe('PaymentsController', () => {
     );
 
     expect(result).toEqual({ received: true });
+    expect(payments.validarFirmaWebhook).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      '123',
+    );
     expect(payments.procesarNotificacion).toHaveBeenCalledWith(
       'payment',
       '123',
     );
+  });
+
+  it('rejects an invalid signature before processing', () => {
+    payments.validarFirmaWebhook.mockImplementationOnce(() => {
+      throw new UnauthorizedException('Firma del webhook inválida');
+    });
+
+    expect(() =>
+      controller.webhook(
+        { type: 'payment', data: { id: 123 } },
+        {},
+        'ts=1,v1=deadbeef',
+        'req-1',
+      ),
+    ).toThrow(UnauthorizedException);
+    expect(payments.procesarNotificacion).not.toHaveBeenCalled();
   });
 
   it('accepts the query string format used by Mercado Pago', () => {

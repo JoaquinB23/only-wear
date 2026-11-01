@@ -6,7 +6,9 @@ import {
   Logger,
   NotFoundException,
   ServiceUnavailableException,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { EstadoPedido, MetodoPago } from '@prisma/client';
 import { MercadoPagoConfig, Payment, Preference } from 'mercadopago';
 import type { PreferenceRequest } from 'mercadopago/dist/clients/preference/commonTypes';
@@ -27,6 +29,7 @@ interface PagoMp {
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
   private mpClient?: MercadoPagoConfig;
+  private avisoFirmaSinSecret = false;
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -217,6 +220,58 @@ export class PaymentsService {
     }
   }
 
+  /**
+   * Valida el header `x-signature` de Mercado Pago con el manifest oficial:
+   * `id:{data.id};request-id:{x-request-id};ts:{ts};` + HMAC SHA256.
+   * Sin MP_WEBHOOK_SECRET no se puede validar: se omite y queda documentado
+   * como pendiente. Con secret configurado, una firma ausente o inválida
+   * se rechaza con 401.
+   */
+  validarFirmaWebhook(
+    signature: string | undefined,
+    requestId: string | undefined,
+    dataId: string | undefined,
+  ): void {
+    const secret = process.env.MP_WEBHOOK_SECRET;
+    if (!secret) {
+      if (!this.avisoFirmaSinSecret) {
+        this.avisoFirmaSinSecret = true;
+        this.logger.warn(
+          'MP_WEBHOOK_SECRET no configurado: el webhook no valida x-signature (pendiente).',
+        );
+      }
+      return;
+    }
+
+    const partes = new Map(
+      (signature ?? '')
+        .split(',')
+        .map((parte) => {
+          const [clave, ...valor] = parte.trim().split('=');
+          return [clave, valor.join('=')] as const;
+        })
+        .filter(([clave]) => clave.length > 0),
+    );
+    const ts = partes.get('ts');
+    const v1 = partes.get('v1');
+
+    if (!dataId || !ts || !v1) {
+      throw new UnauthorizedException('Firma del webhook inválida');
+    }
+
+    const manifest = `id:${dataId};request-id:${requestId ?? ''};ts:${ts};`;
+    const esperada = createHmac('sha256', secret).update(manifest).digest('hex');
+    const recibida = Buffer.from(v1, 'hex');
+    const calculada = Buffer.from(esperada, 'hex');
+
+    if (
+      recibida.length !== calculada.length ||
+      !timingSafeEqual(recibida, calculada)
+    ) {
+      throw new UnauthorizedException('Firma del webhook inválida');
+    }
+  }
+
   // Lo llama el webhook. Nunca lanza error: Mercado Pago solo necesita un 200.
   async procesarNotificacion(tipo?: string, paymentId?: string) {
     if (tipo !== 'payment' || !paymentId) return; // ignoramos otros tipos de aviso
@@ -283,6 +338,10 @@ export class PaymentsService {
     const paymentId = String(pago.id ?? '');
     const monto = pago.transaction_amount ?? 0;
     const esperado = pedido.total.toNumber();
+
+    // Misma notificación repetida: ya registramos este pago. No se reescribe
+    // el estado ni se agrega una revisión nueva (idempotencia del webhook).
+    if (pedido.mpPaymentId === paymentId) return;
 
     if (pedido.estado === EstadoPedido.CANCELADO) {
       const nota = `Pago ${paymentId} aprobado por $${monto} sobre pedido CANCELADO. Requiere reembolso manual.`;

@@ -80,7 +80,9 @@ Un pedido huérfano existente se puede limpiar con `POST /orders/:id/cancel`, qu
 
 - Responde `200` inmediatamente y procesa en segundo plano. Mercado Pago reintenta si la respuesta tarda.
 - El estado del pago se consulta siempre a Mercado Pago (`Payment.get`); no se confía en el contenido de la notificación.
-- Los errores se loguean y no se propagan: el webhook siempre obtiene `200`.
+- Si `MP_WEBHOOK_SECRET` está configurado, se valida el header `x-signature` (HMAC SHA256 sobre `id:{data.id};request-id:{x-request-id};ts:{ts};`). Una firma ausente o inválida responde `401` y no procesa nada.
+- Sin `MP_WEBHOOK_SECRET` la validación se omite y queda registrada como pendiente en los logs. **Pendiente**: configurar el secret y probar una notificación real firmada por Mercado Pago.
+- Los errores de procesamiento se loguean y no se propagan: una notificación válida siempre obtiene `200`.
 
 ### Sincronización manual
 
@@ -94,6 +96,7 @@ Un pedido huérfano existente se puede limpiar con `POST /orders/:id/cancel`, qu
 | Pago `approved`, monto distinto | No cambia el estado; guarda `mpPaymentId` y `revisionPago` para revisión. |
 | Pago `approved` sobre pedido `CANCELADO` | No cambia el estado ni toca stock; guarda `mpPaymentId` y `revisionPago` para reembolso manual. |
 | Pago `approved` sobre pedido ya pagado | No retrocede; si es otro pago, deja nota de posible duplicado. |
+| Misma notificación repetida (mismo `mpPaymentId`) | No-op: no reescribe estado, stock ni `revisionPago`. |
 | Pago `rejected` o `pending` | No cambia el estado. La cancelación es explícita. |
 
 Los updates usan `updateMany` con el estado esperado en el `where`, así dos notificaciones simultáneas no aplican el cambio dos veces.
@@ -141,11 +144,12 @@ npx prisma migrate deploy
 | --- | --- |
 | `MP_ACCESS_TOKEN` | Token de Mercado Pago. Sin él, los pagos responden `503`. |
 | `MP_PREFERENCE_TTL_MINUTES` | Minutos de validez de la preferencia (`30` por defecto, máximo `1440`). |
+| `MP_WEBHOOK_SECRET` | Secreto para validar `x-signature`. Si falta, el webhook no valida la firma (pendiente). |
 | `FRONTEND_URL` | Base de las `back_urls` de Checkout Pro. |
 | `API_PUBLIC_URL` | URL pública del backend para `notification_url` del webhook. |
 
 ## Estado de las pruebas
 
-- Lógica de preferencias, expiración, cancelación compensatoria, webhook, idempotencia, montos y pagos sobre pedidos cancelados: cubierta con Jest y el SDK de Mercado Pago mockeado (`backend/src/payments/payments.service.spec.ts`).
+- Lógica de preferencias, expiración, cancelación compensatoria, webhook, firma `x-signature`, idempotencia, montos y pagos sobre pedidos cancelados: cubierta con Jest y el SDK de Mercado Pago mockeado (`backend/src/payments/payments.service.spec.ts`).
 - Normalización de localidad para RN-02/RN-03: cubierta en `backend/src/checkout/checkout.constants.spec.ts`.
 - **No probado contra Mercado Pago real**: no hay `MP_ACCESS_TOKEN` en el entorno de desarrollo. Quedan sin validar el redirect real a Checkout Pro, el vencimiento efectivo de la preferencia en Mercado Pago y la recepción real del webhook. Ver `docs/PENDIENTES.md`.

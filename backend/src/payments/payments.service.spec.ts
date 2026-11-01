@@ -4,8 +4,10 @@ import {
   ConflictException,
   NotFoundException,
   ServiceUnavailableException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { jest } from '@jest/globals';
+import { createHmac } from 'node:crypto';
 import { EstadoPedido, MetodoPago, TipoItem } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -90,12 +92,14 @@ describe('PaymentsService', () => {
   const envOriginal = {
     token: process.env.MP_ACCESS_TOKEN,
     ttl: process.env.MP_PREFERENCE_TTL_MINUTES,
+    secret: process.env.MP_WEBHOOK_SECRET,
   };
 
   beforeEach(() => {
     jest.resetAllMocks();
     process.env.MP_ACCESS_TOKEN = 'test-token';
     process.env.MP_PREFERENCE_TTL_MINUTES = '30';
+    delete process.env.MP_WEBHOOK_SECRET;
     prisma.$transaction.mockImplementation(
       async (callback: (tx: typeof prisma) => Promise<unknown>) =>
         callback(prisma),
@@ -113,6 +117,9 @@ describe('PaymentsService', () => {
     if (envOriginal.ttl === undefined)
       delete process.env.MP_PREFERENCE_TTL_MINUTES;
     else process.env.MP_PREFERENCE_TTL_MINUTES = envOriginal.ttl;
+
+    if (envOriginal.secret === undefined) delete process.env.MP_WEBHOOK_SECRET;
+    else process.env.MP_WEBHOOK_SECRET = envOriginal.secret;
   });
 
   describe('crearPreferencia', () => {
@@ -333,6 +340,26 @@ describe('PaymentsService', () => {
       expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
     });
 
+    it('is a no-op for a repeated payment on a cancelled order (no new review)', async () => {
+      prisma.pedido.findUnique.mockResolvedValue(
+        pedidoBase({
+          estado: EstadoPedido.CANCELADO,
+          mpPaymentId: '123',
+          revisionPago: 'revisión original',
+        }),
+      );
+      paymentGet.mockResolvedValue({
+        id: 123,
+        status: 'approved',
+        external_reference: 'pedido-1',
+        transaction_amount: 100,
+      });
+
+      await service.sincronizarPago('123', 'usuario-1');
+
+      expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+    });
+
     it('does not mark as paid when the amount is different', async () => {
       prisma.pedido.findUnique
         .mockResolvedValueOnce(pedidoBase())
@@ -448,6 +475,42 @@ describe('PaymentsService', () => {
         service.sincronizarPago('123', 'usuario-1'),
       ).rejects.toThrow(NotFoundException);
       expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('validarFirmaWebhook', () => {
+    it('omits validation when MP_WEBHOOK_SECRET is missing', () => {
+      expect(() =>
+        service.validarFirmaWebhook(undefined, undefined, '123'),
+      ).not.toThrow();
+    });
+
+    it('accepts a valid x-signature', () => {
+      process.env.MP_WEBHOOK_SECRET = 'secreto';
+      const ts = '1700000000';
+      const v1 = createHmac('sha256', 'secreto')
+        .update(`id:123;request-id:req-1;ts:${ts};`)
+        .digest('hex');
+
+      expect(() =>
+        service.validarFirmaWebhook(`ts=${ts},v1=${v1}`, 'req-1', '123'),
+      ).not.toThrow();
+    });
+
+    it('rejects an invalid x-signature with 401', () => {
+      process.env.MP_WEBHOOK_SECRET = 'secreto';
+
+      expect(() =>
+        service.validarFirmaWebhook('ts=1,v1=deadbeef', 'req-1', '123'),
+      ).toThrow(UnauthorizedException);
+    });
+
+    it('rejects a missing signature when a secret is configured', () => {
+      process.env.MP_WEBHOOK_SECRET = 'secreto';
+
+      expect(() =>
+        service.validarFirmaWebhook(undefined, 'req-1', '123'),
+      ).toThrow(UnauthorizedException);
     });
   });
 

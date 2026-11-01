@@ -119,6 +119,7 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `NEXT_PUBLIC_API_URL` | URL base de la API para el frontend. Compose usa `http://localhost:3001`. |
 | `MP_ACCESS_TOKEN` | Access token de Mercado Pago (sandbox o producción). Sin este valor, los endpoints de pago devuelven un error controlado (`503`). |
 | `MP_PREFERENCE_TTL_MINUTES` | Minutos de validez de la preferencia de Mercado Pago. Por defecto `30`; se limita a `1440` (24 horas). |
+| `MP_WEBHOOK_SECRET` | Secreto para validar la firma `x-signature` del webhook. Si falta, la validación se omite y queda pendiente. |
 | `FRONTEND_URL` | URL del frontend usada en las `back_urls` de Mercado Pago. Por defecto `http://localhost:3000`. |
 | `API_PUBLIC_URL` | URL pública del backend para que Mercado Pago envíe el webhook (`/payments/webhook`). Si falta, no se registra `notification_url` y queda la sincronización manual. |
 | `CLOUDINARY_URL` | Reservada para la futura integración de almacenamiento de imágenes; todavía no se usa. |
@@ -212,7 +213,7 @@ Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO`, `ENT
 1. `POST /checkout` crea el pedido `PENDIENTE` y descuenta el stock.
 2. `POST /payments/preference` crea la preferencia con `expires: true` y una ventana de `MP_PREFERENCE_TTL_MINUTES` (por defecto 30 minutos). Guarda `mpPreferenceId` y `mpPreferenceExpiresAt` en el pedido.
 3. Si Mercado Pago falla o falta `MP_ACCESS_TOKEN`, el pedido huérfano se pasa a `CANCELADO` en una transacción y se restaura el stock con el mismo helper que usa la cancelación manual. La API responde `503` si falta el token y `502` si Mercado Pago falla.
-4. `POST /payments/webhook` responde `200` y procesa la notificación en segundo plano. El estado del pago se consulta siempre a Mercado Pago; no se confía en el body.
+4. `POST /payments/webhook` responde `200` y procesa la notificación en segundo plano. El estado del pago se consulta siempre a Mercado Pago; no se confía en el body. Si `MP_WEBHOOK_SECRET` está configurado, valida `x-signature` y rechaza con `401` una firma inválida.
 5. El pedido pasa a `PAGADO` solo si el pago está `approved`, el monto coincide con el total del servidor y el pedido sigue `PENDIENTE`. Las actualizaciones son condicionales (`updateMany`) para que sean idempotentes.
 6. Si llega un pago `approved` sobre un pedido `CANCELADO`, no se cambia el estado ni se toca el stock: se guarda `mpPaymentId` y una nota en `revisionPago` para revisar y reembolsar manualmente. El webhook igual responde `200`.
 7. Al cancelar un pedido con preferencia, se intenta vencer la preferencia en Mercado Pago (`Preference.update`, best-effort). Si Mercado Pago no responde, la cancelación se completa igual y el webhook queda como segunda barrera.
