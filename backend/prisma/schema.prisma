@@ -53,8 +53,17 @@ model TalleProducto {
   talle      Talle
   precio     Decimal @db.Decimal(10, 2)
   stock      Int     @default(0)
+  items      ItemPedido[]
 
   @@unique([productoId, talle])
+}
+
+// Precio de venta de una remera personalizada según el talle (RN-01).
+// El servidor lo usa como única fuente de verdad al crear diseños y pedidos.
+model PrecioPersonalizado {
+  talle     Talle    @id
+  precio    Decimal  @db.Decimal(10, 2)
+  updatedAt DateTime @updatedAt
 }
 
 // RF-04/05/06/07: diseño que arma el cliente en el personalizador
@@ -67,8 +76,11 @@ model DisenioPersonalizado {
   posicionY   Float
   escala      Float
   talle       Talle
-  precio      Decimal  @db.Decimal(10, 2) // depende del talle (RN-01)
+  // Snapshot al crear el diseño. El checkout vuelve a leer PrecioPersonalizado
+  // para que el precio cobrado sea siempre el vigente en el servidor.
+  precio      Decimal  @db.Decimal(10, 2)
   createdAt   DateTime @default(now())
+  items       ItemPedido[]
 }
 
 enum EstadoPedido {
@@ -123,7 +135,14 @@ model ItemPedido {
   pedidoId               String
   tipo                   TipoItem
   talleProductoId        String?
+  talleProducto          TalleProducto? @relation(fields: [talleProductoId], references: [id], onDelete: Restrict)
   disenioPersonalizadoId String?
+  disenioPersonalizado   DisenioPersonalizado? @relation(fields: [disenioPersonalizadoId], references: [id], onDelete: Restrict)
   cantidad               Int      @default(1)
   precioUnitario         Decimal  @db.Decimal(10, 2)
+
+  // CATALOGO exige talleProductoId y PERSONALIZADO exige disenioPersonalizadoId.
+  // Se refuerza con un CHECK en la migración.
+  @@index([talleProductoId])
+  @@index([disenioPersonalizadoId])
 }
