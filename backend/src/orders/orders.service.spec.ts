@@ -60,7 +60,14 @@ describe('OrdersService', () => {
 
     expect(prisma.pedido.findMany).toHaveBeenCalledWith({
       where: { usuarioId: 'client-id' },
-      include: { items: true },
+      include: {
+        items: {
+          include: {
+            talleProducto: { include: { producto: true } },
+            disenioPersonalizado: true,
+          },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
   });

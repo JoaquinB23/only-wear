@@ -4,11 +4,20 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EstadoPedido, Rol } from '@prisma/client';
+import { EstadoPedido, Prisma, Rol } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { restaurarStock } from './order-stock';
+
+const PEDIDO_ITEMS_INCLUDE = {
+  items: {
+    include: {
+      talleProducto: { include: { producto: true } },
+      disenioPersonalizado: true,
+    },
+  },
+} satisfies Prisma.PedidoInclude;
 
 @Injectable()
 export class OrdersService {
@@ -27,10 +36,9 @@ export class OrdersService {
   ) {}
 
   findAll(estado?: EstadoPedido) {
-    // TODO(orders/cart): ItemPedido IDs remain scalar references until their relations are coordinated.
     return this.prisma.pedido.findMany({
       ...(estado && { where: { estado } }),
-      include: { items: true },
+      include: PEDIDO_ITEMS_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -39,16 +47,15 @@ export class OrdersService {
   findMine(usuarioId: string) {
     return this.prisma.pedido.findMany({
       where: { usuarioId },
-      include: { items: true },
+      include: PEDIDO_ITEMS_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async findOne(id: string) {
-    // TODO(orders/cart): ItemPedido IDs remain scalar references until their relations are coordinated.
     const pedido = await this.prisma.pedido.findUnique({
       where: { id },
-      include: { items: true },
+      include: PEDIDO_ITEMS_INCLUDE,
     });
 
     if (!pedido) {
@@ -143,7 +150,7 @@ export class OrdersService {
     const pedido = await this.prisma.$transaction(async (tx) => {
       const pedido = await tx.pedido.findUnique({
         where: { id },
-        include: { items: true },
+        include: PEDIDO_ITEMS_INCLUDE,
       });
 
       if (!pedido) {
@@ -182,7 +189,7 @@ export class OrdersService {
 
       return tx.pedido.findUnique({
         where: { id },
-        include: { items: true },
+        include: PEDIDO_ITEMS_INCLUDE,
       });
     });
 

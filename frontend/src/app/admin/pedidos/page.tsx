@@ -198,10 +198,37 @@ export default function AdminOrdersPage() {
                   <div className="ow-order-items">
                     <span className="ow-table-label">ARTÍCULOS</span>
                     {order.items.map((item) => (
-                      <p key={item.id}>
-                        {item.cantidad}<span>×</span>
-                        {item.tipo === "PERSONALIZADO" ? "Remera personalizada" : "Prenda de catálogo"}
-                      </p>
+                      <div className="ow-order-item" key={item.id}>
+                        <p>
+                          {item.cantidad}<span>×</span>
+                          {item.tipo === "PERSONALIZADO"
+                            ? "Remera personalizada"
+                            : item.talleProducto?.producto?.nombre ?? "Prenda de catálogo"}
+                        </p>
+                        {item.tipo === "CATALOGO" && item.talleProducto && (
+                          <small className="ow-order-item-meta">
+                            Talle {item.talleProducto.talle} · {formatARS(Number(item.precioUnitario))} c/u
+                          </small>
+                        )}
+                        {item.tipo === "PERSONALIZADO" && item.disenioPersonalizado && (
+                          <div className="ow-order-design">
+                            <img
+                              src={item.disenioPersonalizado.imagenUrl}
+                              alt="Diseño personalizado"
+                            />
+                            <div>
+                              <small className="ow-order-item-meta">
+                                Talle {item.disenioPersonalizado.talle} · {formatARS(Number(item.precioUnitario))} c/u
+                              </small>
+                              <small className="ow-order-item-meta">
+                                X {Math.round(item.disenioPersonalizado.posicionX)}% · Y{" "}
+                                {Math.round(item.disenioPersonalizado.posicionY)}% · Escala{" "}
+                                {Math.round(item.disenioPersonalizado.escala * 100)}%
+                              </small>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
                   <div className="ow-order-total">
