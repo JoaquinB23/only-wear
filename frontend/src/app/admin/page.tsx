@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
         <Link href="/catalogo" className="ow-outline-button">Ver tienda <ArrowUpRight size={16} /></Link>
       </div>
 
-      <div className="ow-demo-banner">
+      <div className="ow-live-banner">
         {isLoading ? <LoaderCircle className="ow-spin" size={16} /> : <Sparkles size={16} />}
         <span>
           {loadError

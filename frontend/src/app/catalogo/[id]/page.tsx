@@ -5,8 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Heart, ShieldCheck, Truck } from "lucide-react";
 import { formatARS } from "@/components/admin-shell";
-import { toStoreProduct } from "@/lib/catalog-products";
-import type { DemoProduct } from "@/lib/demo-store";
+import { toStoreProduct, type CatalogProduct } from "@/lib/catalog-products";
 import { apiService } from "@/services/api";
 import { useCartStore } from "@/store/cart-store";
 
@@ -22,7 +21,7 @@ function productSlug(name: string): string {
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const productId = params.id;
-  const [product, setProduct] = useState<DemoProduct | null>(null);
+  const [product, setProduct] = useState<CatalogProduct | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [selectedSize, setSelectedSize] = useState("");

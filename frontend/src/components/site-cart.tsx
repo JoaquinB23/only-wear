@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { revalidateCart } from "@/lib/cart-revalidation";
 import { useCartStore } from "@/store/cart-store";
 
 const currency = new Intl.NumberFormat("es-AR", {
@@ -17,21 +19,82 @@ export function SiteCart() {
   const closeCart = useCartStore((state) => state.closeCart);
   const removeItem = useCartStore((state) => state.removeItem);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const replaceValidatedItems = useCartStore((state) => state.replaceValidatedItems);
+  // El HTML del servidor siempre trae el carrito vacío. El contador recién se
+  // muestra después de montar para no romper la hidratación con localStorage.
+  const [isMounted, setIsMounted] = useState(false);
+  const [syncNotice, setSyncNotice] = useState("");
+
+  useEffect(() => {
+    setIsMounted(true);
+    let cancelled = false;
+
+    async function syncPersistedCart(): Promise<void> {
+      const persisted = useCartStore.getState().items;
+      if (persisted.length === 0) return;
+
+      const result = await revalidateCart(persisted);
+      if (cancelled || result.messages.length === 0) return;
+
+      // Si el usuario agregó o quitó algo mientras se validaba, ese ítem no se
+      // toca: solo reemplazamos los que siguen en el carrito.
+      const currentIds = new Set(useCartStore.getState().items.map((item) => item.id));
+      const stillValidatedIds = new Set(
+        result.validatedIds.filter((id) => currentIds.has(id)),
+      );
+      replaceValidatedItems(
+        [...stillValidatedIds],
+        result.items.filter((item) => stillValidatedIds.has(item.id)),
+      );
+      setSyncNotice(result.messages.join(" "));
+    }
+
+    if (useCartStore.persist.hasHydrated()) {
+      void syncPersistedCart();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const unsubscribe = useCartStore.persist.onFinishHydration(() => {
+      void syncPersistedCart();
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [replaceValidatedItems]);
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const cartLabel = isMounted
+    ? `Abrir carrito con ${itemCount} ${itemCount === 1 ? "artículo" : "artículos"}`
+    : "Abrir carrito";
 
   return (
     <>
+      {syncNotice && (
+        <div className="ow-cart-sync" role="status">
+          <span>{syncNotice}</span>
+          <button
+            type="button"
+            onClick={() => setSyncNotice("")}
+            aria-label="Cerrar aviso del carrito"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
       <button
         className="ow-header-shop-link ow-cart-trigger"
         type="button"
         onClick={openCart}
-        aria-label={`Abrir carrito con ${itemCount} ${itemCount === 1 ? "artículo" : "artículos"}`}
+        aria-label={cartLabel}
       >
         <span>Carrito</span>
         <ShoppingBag size={17} aria-hidden="true" />
-        {itemCount > 0 && <span className="ow-cart-count">{itemCount}</span>}
+        {isMounted && itemCount > 0 && <span className="ow-cart-count">{itemCount}</span>}
       </button>
 
       {isOpen && (

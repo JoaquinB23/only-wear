@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowRight, Search, SlidersHorizontal, Sparkles } from "lucide-react";
 import { apiService } from "@/services/api";
-import { toStoreProduct } from "@/lib/catalog-products";
-import type { DemoProduct } from "@/lib/demo-store";
+import { toStoreProduct, type CatalogProduct } from "@/lib/catalog-products";
 import { formatARS } from "@/components/admin-shell";
 
-function priceRange(product: DemoProduct): { min: number; max: number } {
+function priceRange(product: CatalogProduct): { min: number; max: number } {
   return {
     min: Math.min(...product.sizes.map((size) => size.price)),
     max: Math.max(...product.sizes.map((size) => size.price)),
@@ -16,7 +15,7 @@ function priceRange(product: DemoProduct): { min: number; max: number } {
 }
 
 export default function CatalogPage() {
-  const [products, setProducts] = useState<DemoProduct[]>([]);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
@@ -88,8 +87,8 @@ export default function CatalogPage() {
         </div>
         <div className="ow-hero-image">
           <img
-            src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1500&q=90"
-            alt="Colección de ropa urbana Only Wear"
+            src="/img/catalog-green.png"
+            alt="Colección de remeras Only Wear"
           />
           <div className="ow-hero-image-label"><span>01 / 04</span><span>CAPAS PARA CADA DÍA</span></div>
           <div className="ow-hero-roundel">HECHO<br />PARA<br /><strong>VOS</strong></div>

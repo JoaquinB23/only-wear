@@ -1026,7 +1026,7 @@
 }
 
 .ow-sidebar-note-dot,
-.ow-demo-banner-dot {
+.ow-live-banner-dot {
   width: 7px;
   height: 7px;
   flex: 0 0 auto;
@@ -1155,7 +1155,7 @@
   background: #2d563c;
 }
 
-.ow-demo-banner {
+.ow-live-banner {
   display: flex;
   min-height: 42px;
   align-items: center;
@@ -1168,12 +1168,12 @@
   font-size: 10px;
 }
 
-.ow-demo-banner > svg {
+.ow-live-banner > svg {
   flex: 0 0 auto;
   color: #729878;
 }
 
-.ow-demo-banner-dot {
+.ow-live-banner-dot {
   margin-top: 0;
 }
 
@@ -3542,7 +3542,7 @@
 .ow-customizer-error,
 .ow-customizer-success,
 .ow-customizer-hint,
-.ow-customizer-demo-note {
+.ow-customizer-price-note {
   margin: 9px 0 0;
   font-size: 10px;
   line-height: 1.55;
@@ -3659,7 +3659,7 @@
   font-size: 8px;
 }
 
-.ow-customizer-demo-note {
+.ow-customizer-price-note {
   padding: 9px 10px;
   color: #66735f;
   background: #f4f7ef;
@@ -3804,6 +3804,37 @@
   background: var(--ow-forest);
   font-size: 8px;
   font-weight: 700;
+}
+
+/* Aviso de revalidación del carrito persistido contra la API. */
+.ow-cart-sync {
+  position: fixed;
+  z-index: 120;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  max-width: min(420px, calc(100vw - 48px));
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #dfe5da;
+  border-radius: 4px;
+  color: #2f3a31;
+  background: #f7f8f3;
+  box-shadow: 0 16px 40px rgba(23, 41, 28, .16);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.ow-cart-sync button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
 }
 
 .ow-cart-overlay {

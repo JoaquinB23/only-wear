@@ -96,8 +96,8 @@ export default function AdminPersonalizadorPage() {
         </button>
       </div>
 
-      <div className="ow-demo-banner">
-        <span className="ow-demo-banner-dot" />
+      <div className="ow-live-banner">
+        <span className="ow-live-banner-dot" />
         <span>
           El servidor usa esta tabla como fuente de verdad: el precio se recalcula al crear
           el diseño y otra vez al confirmar el pedido.

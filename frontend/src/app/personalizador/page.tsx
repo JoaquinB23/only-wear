@@ -14,6 +14,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { apiService, getToken } from "@/services/api";
+import {
+  DESIGN_SCALE_STEP,
+  MAX_DESIGN_SCALE,
+  MIN_DESIGN_SCALE,
+  clampDesignScale,
+} from "@/lib/personalizer-scale";
 import { useCartStore } from "@/store/cart-store";
 import type { PrecioPersonalizado, Producto, Talle } from "@/types";
 
@@ -379,8 +385,8 @@ export default function PersonalizadorPage() {
               <button
                 type="button"
                 aria-label="Achicar diseño"
-                disabled={!design || scale <= 0.6}
-                onClick={() => setScale((value) => Math.max(0.6, Number((value - 0.1).toFixed(1))))}
+                disabled={!design || scale <= MIN_DESIGN_SCALE}
+                onClick={() => setScale((value) => clampDesignScale(value - DESIGN_SCALE_STEP))}
               >
                 <Minus size={15} />
               </button>
@@ -388,8 +394,8 @@ export default function PersonalizadorPage() {
               <button
                 type="button"
                 aria-label="Agrandar diseño"
-                disabled={!design || scale >= 1.5}
-                onClick={() => setScale((value) => Math.min(1.5, Number((value + 0.1).toFixed(1))))}
+                disabled={!design || scale >= MAX_DESIGN_SCALE}
+                onClick={() => setScale((value) => clampDesignScale(value + DESIGN_SCALE_STEP))}
               >
                 <Plus size={15} />
               </button>
@@ -503,7 +509,7 @@ export default function PersonalizadorPage() {
           </div>
 
           {priceNotice && (
-            <p className="ow-customizer-demo-note">{priceNotice}</p>
+            <p className="ow-customizer-price-note">{priceNotice}</p>
           )}
 
           <div className="ow-customizer-price">
