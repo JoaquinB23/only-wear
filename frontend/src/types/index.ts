@@ -3,6 +3,7 @@ export type Rol = "CLIENTE" | "ADMINISTRADOR" | "VENDEDOR";
 export type MetodoPago = "MERCADO_PAGO" | "EFECTIVO";
 export type TipoEntrega = "ENCUENTRO_LOCAL" | "ENVIO_EN_EL_DIA";
 export type TipoItem = "CATALOGO" | "PERSONALIZADO";
+export type Talle = "S" | "M" | "L" | "XL" | "XXL";
 export type EstadoPedido =
   | "PENDIENTE"
   | "PAGADO"
@@ -68,6 +69,37 @@ export interface UpdateOrderStatusDto {
   estado: EstadoPedido;
 }
 
+export interface PrecioPersonalizado {
+  talle: Talle;
+  precio: number | string;
+  updatedAt: string;
+}
+
+export interface DisenioPersonalizado {
+  id: string;
+  usuarioId: string;
+  imagenUrl: string;
+  posicionX: number;
+  posicionY: number;
+  escala: number;
+  talle: Talle;
+  precio: number | string;
+  createdAt: string;
+}
+
+export interface CreateDisenioDto {
+  imagenUrl: string;
+  posicionX: number;
+  posicionY: number;
+  escala: number;
+  talle: Talle;
+}
+
+export interface UploadResponse {
+  url: string;
+  provider: "cloudinary" | "local";
+}
+
 export interface ItemPedido {
   id: string;
   pedidoId: string;
@@ -76,6 +108,8 @@ export interface ItemPedido {
   disenioPersonalizadoId?: string | null;
   cantidad: number;
   precioUnitario: number | string;
+  talleProducto?: (TalleProducto & { producto?: Producto }) | null;
+  disenioPersonalizado?: DisenioPersonalizado | null;
 }
 
 export interface Pedido {

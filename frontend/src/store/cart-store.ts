@@ -22,6 +22,8 @@ export interface CartItem {
   image?: string;
   /** Talle del catálogo que se envía al backend al hacer checkout. */
   talleProductoId?: string;
+  /** Diseño ya creado en el backend para ítems PERSONALIZADO. */
+  disenioPersonalizadoId?: string;
   /** Metadatos del diseño del personalizador (vista previa local). */
   design?: CustomDesign;
 }

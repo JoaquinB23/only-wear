@@ -3,19 +3,24 @@ import type {
   AuthUser,
   CreateCatalogDto,
   CreateCheckoutDto,
+  CreateDisenioDto,
   CreateTalleProductoDto,
+  DisenioPersonalizado,
   FilterOrdersDto,
   LoginDto,
   PaymentSyncResponse,
   Pedido,
+  PrecioPersonalizado,
   PreferenceResponse,
   Producto,
   RegisterDto,
   SetProductVisibilityDto,
+  Talle,
   TalleProducto,
   UpdateCatalogDto,
   UpdateOrderStatusDto,
   UpdateTalleProductoDto,
+  UploadResponse,
 } from "@/types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
@@ -66,7 +71,9 @@ function errorMessage(status: number, payload: unknown): string {
 export class ApiService {
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const headers = new Headers(options.headers);
-    if (options.body && !headers.has("Content-Type")) {
+    const isFormData =
+      typeof FormData !== "undefined" && options.body instanceof FormData;
+    if (options.body && !isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
     const token = getToken();
@@ -181,6 +188,43 @@ export class ApiService {
     return this.request<Producto>(`/catalog/${id}`, {
       method: "DELETE",
     });
+  }
+
+  // Personalizador: precios públicos y edición solo administrador
+  async getPreciosPersonalizador(): Promise<PrecioPersonalizado[]> {
+    return this.request<PrecioPersonalizado[]>("/personalizador/precios");
+  }
+
+  async updatePrecioPersonalizado(
+    talle: Talle,
+    precio: number,
+  ): Promise<PrecioPersonalizado> {
+    return this.request<PrecioPersonalizado>(`/personalizador/precios/${talle}`, {
+      method: "PATCH",
+      body: JSON.stringify({ precio }),
+    });
+  }
+
+  // Sube la imagen del diseño (multipart) y devuelve la URL pública
+  async uploadImagen(file: File): Promise<UploadResponse> {
+    const form = new FormData();
+    form.append("file", file);
+    return this.request<UploadResponse>("/uploads", {
+      method: "POST",
+      body: form,
+    });
+  }
+
+  // Diseño personalizado con precio calculado por el servidor (requiere JWT)
+  async createDisenio(dto: CreateDisenioDto): Promise<DisenioPersonalizado> {
+    return this.request<DisenioPersonalizado>("/disenios", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    });
+  }
+
+  async getDisenio(id: string): Promise<DisenioPersonalizado> {
+    return this.request<DisenioPersonalizado>(`/disenios/${id}`);
   }
 
   // Checkout (requiere JWT)

@@ -13,9 +13,9 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { apiService } from "@/services/api";
+import { apiService, getToken } from "@/services/api";
 import { useCartStore } from "@/store/cart-store";
-import type { Producto, TalleProducto } from "@/types";
+import type { PrecioPersonalizado, Producto, Talle } from "@/types";
 
 const shirtTones = [
   { id: "chalk", label: "Tiza", color: "#f3f1e9" },
@@ -30,12 +30,14 @@ function getShirtTone(tone: ShirtTone) {
   return shirtTones.find((option) => option.id === tone) ?? shirtTones[0];
 }
 
-const sampleSizes: TalleProducto[] = [
-  { id: "sample-s", talle: "S", precio: 24900, stock: 8 },
-  { id: "sample-m", talle: "M", precio: 24900, stock: 12 },
-  { id: "sample-l", talle: "L", precio: 25900, stock: 9 },
-  { id: "sample-xl", talle: "XL", precio: 27900, stock: 5 },
-  { id: "sample-xxl", talle: "XXL", precio: 29900, stock: 3 },
+// Valores de referencia solo para mostrar la UI si la API no responde.
+// El precio que se cobra siempre lo calcula el servidor.
+const defaultPrices: PrecioPersonalizado[] = [
+  { talle: "S", precio: 24900, updatedAt: "" },
+  { talle: "M", precio: 24900, updatedAt: "" },
+  { talle: "L", precio: 25900, updatedAt: "" },
+  { talle: "XL", precio: 27900, updatedAt: "" },
+  { talle: "XXL", precio: 29900, updatedAt: "" },
 ];
 
 const currency = new Intl.NumberFormat("es-AR", {
@@ -126,10 +128,12 @@ async function createCartPreview(
 export default function PersonalizadorPage() {
   const [products, setProducts] = useState<Producto[]>([]);
   const [selectedProductId, setSelectedProductId] = useState("");
+  const [precios, setPrecios] = useState<PrecioPersonalizado[]>([]);
   const [priceNotice, setPriceNotice] = useState("");
-  const [selectedSize, setSelectedSize] = useState("M");
+  const [selectedSize, setSelectedSize] = useState<Talle>("M");
   const [tone, setTone] = useState<ShirtTone>("chalk");
   const [design, setDesign] = useState("");
+  const [designFile, setDesignFile] = useState<File | null>(null);
   const [designName, setDesignName] = useState("");
   const [designError, setDesignError] = useState("");
   const [message, setMessage] = useState("");
@@ -150,29 +154,36 @@ export default function PersonalizadorPage() {
     let isCurrent = true;
 
     async function loadProducts(): Promise<void> {
-      try {
-        const catalog = await apiService.getProductos();
-        const availableProducts = (Array.isArray(catalog) ? catalog : []).filter(
-          (product) =>
-            product.visible &&
-            product.talles.some((size) => size.stock > 0),
-        );
+      const [catalogResult, pricesResult] = await Promise.allSettled([
+        apiService.getProductos(),
+        apiService.getPreciosPersonalizador(),
+      ]);
 
-        if (!isCurrent) return;
+      if (!isCurrent) return;
+
+      if (catalogResult.status === "fulfilled") {
+        const availableProducts = (Array.isArray(catalogResult.value)
+          ? catalogResult.value
+          : []
+        ).filter((product) => product.visible);
 
         if (availableProducts.length > 0) {
           setProducts(availableProducts);
           setSelectedProductId(availableProducts[0]?.id ?? "");
-        } else {
-          setPriceNotice("Todavía no hay remeras con stock en el catálogo. Mostramos precios de ejemplo para que puedas probar el personalizador.");
         }
-      } catch (error) {
-        if (!isCurrent) return;
-        const reason =
-          error instanceof Error && error.message !== "Failed to fetch"
-            ? ` (${error.message})`
-            : "";
-        setPriceNotice(`No se pudo conectar al catálogo${reason}. Podés probar el personalizador con precios de ejemplo.`);
+      }
+
+      if (
+        pricesResult.status === "fulfilled" &&
+        Array.isArray(pricesResult.value) &&
+        pricesResult.value.length > 0
+      ) {
+        setPrecios(pricesResult.value);
+        setPriceNotice("");
+      } else {
+        setPriceNotice(
+          "No pudimos cargar los precios del servidor. Mostramos valores de referencia; el precio final se valida al confirmar el pedido.",
+        );
       }
     }
 
@@ -183,9 +194,9 @@ export default function PersonalizadorPage() {
   }, []);
 
   const selectedProduct = products.find((product) => product.id === selectedProductId);
-  const sizes = selectedProduct?.talles ?? sampleSizes;
-  const selectedTalle = sizes.find((size) => size.talle === selectedSize);
-  const canAddToCart = Boolean(design && selectedTalle && selectedTalle.stock > 0 && !isAdding);
+  const sizes = precios.length > 0 ? precios : defaultPrices;
+  const selectedPrecio = sizes.find((size) => size.talle === selectedSize);
+  const canAddToCart = Boolean(design && designFile && selectedPrecio && !isAdding);
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>): void {
     const file = event.target.files?.[0];
@@ -210,6 +221,7 @@ export default function PersonalizadorPage() {
         return;
       }
       setDesign(reader.result);
+      setDesignFile(file);
       setDesignName(file.name);
       setPosition({ x: 50, y: 44 });
       setScale(1);
@@ -249,36 +261,54 @@ export default function PersonalizadorPage() {
 
   function selectProduct(product: Producto): void {
     setSelectedProductId(product.id);
-    const nextSize = product.talles.find((size) => size.stock > 0);
-    setSelectedSize(nextSize?.talle ?? "");
     setMessage("");
   }
 
   async function addDesignToCart(): Promise<void> {
-    if (!design || !selectedTalle || selectedTalle.stock < 1) return;
+    if (!design || !designFile || !selectedPrecio) return;
+
+    if (!getToken()) {
+      setDesignError(
+        "Iniciá sesión para guardar tu diseño y agregarlo al carrito.",
+      );
+      return;
+    }
 
     setIsAdding(true);
     setMessage("");
+    setDesignError("");
     try {
+      // 1) La imagen se sube al backend (Cloudinary o fallback local).
+      const uploaded = await apiService.uploadImagen(designFile);
+      // 2) El servidor crea el diseño y fija el precio vigente del talle.
+      const created = await apiService.createDisenio({
+        imagenUrl: uploaded.url,
+        posicionX: position.x,
+        posicionY: position.y,
+        escala: scale,
+        talle: selectedSize,
+      });
+      // 3) La vista previa del carrito se genera en el navegador.
       const image = await createCartPreview(tone, design, scale, position);
+
       addCustomDesign({
         title: "Remera personalizada",
         detail: selectedProduct?.nombre ?? "Diseño a medida",
-        size: selectedTalle.talle,
-        price: Number(selectedTalle.precio),
+        size: selectedSize,
+        price: Number(created.precio),
         image,
-        ...(selectedProduct && selectedTalle.id ? { talleProductoId: selectedTalle.id } : {}),
+        disenioPersonalizadoId: created.id,
         design: {
-          image: design,
+          image: uploaded.url,
           positionX: position.x,
           positionY: position.y,
           scale,
         },
       });
-      setMessage("Diseño agregado al carrito. Podés seguir personalizando.");
+      setMessage("Diseño guardado y agregado al carrito. Podés seguir personalizando.");
     } catch (error) {
       setDesignError(
-        error instanceof Error ? error.message : "No se pudo preparar el diseño para el carrito.",
+        error instanceof Error ? error.message : "No se pudo guardar el diseño en el servidor.",
       );
     } finally {
       setIsAdding(false);
@@ -455,25 +485,21 @@ export default function PersonalizadorPage() {
             <span>Precio por talle</span>
           </div>
           <div className="ow-customizer-sizes">
-            {sizes.map((size) => {
-              const inStock = size.stock > 0;
-              return (
-                <button
-                  key={size.id}
-                  type="button"
-                  disabled={!inStock}
-                  aria-pressed={selectedSize === size.talle}
-                  className={selectedSize === size.talle ? "is-selected" : ""}
-                  onClick={() => {
-                    setSelectedSize(size.talle);
-                    setMessage("");
-                  }}
-                >
-                  <strong>{size.talle}</strong>
-                  <span>{currency.format(Number(size.precio))}</span>
-                </button>
-              );
-            })}
+            {sizes.map((size) => (
+              <button
+                key={size.talle}
+                type="button"
+                aria-pressed={selectedSize === size.talle}
+                className={selectedSize === size.talle ? "is-selected" : ""}
+                onClick={() => {
+                  setSelectedSize(size.talle);
+                  setMessage("");
+                }}
+              >
+                <strong>{size.talle}</strong>
+                <span>{currency.format(Number(size.precio))}</span>
+              </button>
+            ))}
           </div>
 
           {priceNotice && (
@@ -482,8 +508,12 @@ export default function PersonalizadorPage() {
 
           <div className="ow-customizer-price">
             <div>
-              <span>Precio estimado</span>
-              <strong>{selectedTalle ? currency.format(Number(selectedTalle.precio)) : "Sin stock"}</strong>
+              <span>Precio del talle {selectedSize}</span>
+              <strong>
+                {selectedPrecio
+                  ? currency.format(Number(selectedPrecio.precio))
+                  : "Sin precio"}
+              </strong>
             </div>
             <span>El precio cambia según el talle elegido.</span>
           </div>
