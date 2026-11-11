@@ -25,6 +25,7 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-onlywear}:${POSTGRES_PASSWORD:-onlywear}@postgres:5432/${POSTGRES_DB:-onlywear}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3002,http://127.0.0.1:3002}
     ports:
       - "3001:3001"
     volumes:
