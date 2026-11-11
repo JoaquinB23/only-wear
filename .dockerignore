@@ -1,0 +1,13 @@
+# Contexto de build de la raíz del repo: solo se necesita el frontend y shared.
+.git
+.gitignore
+**/node_modules
+**/.next
+**/out
+**/coverage
+**/*.log
+.env
+.env.*
+!.env.example
+backend
+docs

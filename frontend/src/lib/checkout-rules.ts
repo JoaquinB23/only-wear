@@ -1,9 +1,9 @@
-import zona from "../../../shared/zona-cobertura.json";
+import zona from "./zona-cobertura.json";
 import type { MetodoPago, TipoEntrega } from "@/types";
 
-// Misma fuente que backend/src/checkout/checkout.constants.ts:
-// shared/zona-cobertura.json. El servidor vuelve a validar todo; esto solo
-// evita un viaje innecesario y muestra el problema antes de crear el pedido.
+// Copia generada desde shared/zona-cobertura.json por scripts/sync-shared.mjs.
+// El servidor vuelve a validar todo; esto solo evita un viaje innecesario y
+// muestra el problema antes de crear el pedido.
 export const ZONA_NOMBRE = zona.nombre;
 export const ZONA_COBERTURA = zona.localidades.map((localidad) =>
   normalizarLocalidad(localidad),
