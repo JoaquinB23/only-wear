@@ -10,6 +10,7 @@ import {
   Package,
   ShieldAlert,
   ShoppingBag,
+  Sparkles,
   Store,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ const navigation = [
   { href: "/admin", label: "Resumen", icon: LayoutDashboard },
   { href: "/admin/productos", label: "Productos", icon: Package },
   { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingBag },
+  { href: "/admin/personalizador", label: "Personalizador", icon: Sparkles },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
