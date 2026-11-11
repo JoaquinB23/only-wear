@@ -2,17 +2,18 @@
 
 Only Wear es una aplicación web para personalizar remeras y administrar un catálogo de productos. El repositorio contiene un frontend, una API REST y una base de datos PostgreSQL.
 
-> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout, la administración de pedidos y el flujo de pagos con Mercado Pago ya están integrados; quedan pendientes los diseños personalizados persistidos y la subida de imágenes a Cloudinary. El flujo de Mercado Pago está probado con mocks y todavía no contra el sandbox real (ver `docs/PENDIENTES.md`).
+> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout mixto, el personalizador con diseños persistidos, la subida de imágenes, la administración de pedidos y el flujo de pagos con Mercado Pago ya están integrados. El flujo de Mercado Pago está probado con mocks y todavía no contra el sandbox real; las credenciales reales de Mercado Pago y Cloudinary quedan pendientes (ver `docs/PENDIENTES.md`).
 
 ## Tecnologías
 
 - **Frontend:** Next.js 15, React 19 y TypeScript.
-- **Personalizador:** Fabric.js, para cargar, ubicar y escalar una imagen sobre una vista previa de remera.
-- **Estado frontend:** Zustand está instalado como dependencia.
+- **Personalizador:** SVG + Pointer Events para cargar, ubicar y escalar una imagen sobre una vista previa de remera. No usa Fabric.js.
+- **Estado frontend:** Zustand para el carrito. El carrito todavía no se persiste entre recargas.
 - **Backend:** NestJS 12 y TypeScript.
 - **Persistencia:** PostgreSQL 16 y Prisma 7 (`@prisma/client` con el adaptador `pg`).
 - **Autenticación:** JWT, Passport y `bcrypt` para el hash de contraseñas.
-- **Validación y documentación:** `class-validator`, `class-transformer` y Swagger.
+- **Validación:** `class-validator` y `class-transformer`.
+- **Imágenes:** Cloudinary si `CLOUDINARY_URL` está configurado; si no, fallback local en `backend/uploads` servido por `/uploads`.
 - **Entorno local en contenedores:** Docker Compose.
 
 ## Funcionalidades
@@ -20,20 +21,23 @@ Only Wear es una aplicación web para personalizar remeras y administrar un cat�
 ### Implementadas
 
 - Registro de usuarios e inicio de sesión. Las contraseñas se almacenan hasheadas y la API devuelve un token JWT que incluye el rol.
-- Roles `CLIENTE` y `ADMINISTRADOR` aplicados con `JwtAuthGuard` + `RolesGuard` en catálogo y pedidos.
+- Roles `CLIENTE` y `ADMINISTRADOR` aplicados con `JwtAuthGuard` + `RolesGuard` en catálogo, pedidos, personalizador y cargas.
 - Consulta del catálogo público y de sus variantes por talle.
 - Administración del catálogo mediante operaciones para crear, editar, ocultar y consultar productos, además de administrar talles, precios y stock.
-- Checkout autenticado que crea el pedido, valida stock y calcula el precio en el servidor. Aplica RN-01 (precio por talle), RN-02 (efectivo solo en Resistencia) y RN-03 (envío en el día solo en Resistencia). La comparación de localidad ignora mayúsculas, tildes y espacios de más.
-- Pedidos: el cliente ve los suyos en `GET /orders/mine`; el administrador lista todos, filtra por estado y actualiza el estado con validación de transiciones (RN-04: no se pasa a `ENVIADO` sin `PAGADO` o `EN_PRODUCCION`).
+- Personalizador 2D: carga de PNG/JPEG/WebP de hasta 5 MB, posición y escala con Pointer Events, y guardado del diseño en el servidor.
+- Precio de remera personalizada por talle (`PrecioPersonalizado`). El servidor fija el precio al crear el diseño y lo vuelve a leer al confirmar el pedido; el cliente nunca envía el precio.
+- Checkout autenticado que acepta ítems de catálogo y personalizados en el mismo pedido, valida stock y calcula el precio en el servidor. Aplica RN-01 (precio por talle), RN-02 (efectivo solo en Resistencia) y RN-03 (envío en el día solo en Resistencia). La comparación de localidad ignora mayúsculas, tildes y espacios de más.
+- Pedidos: el cliente ve los suyos en `GET /orders/mine`; el administrador lista todos, filtra por estado y actualiza el estado con validación de transiciones (RN-04: no se pasa a `ENVIADO` sin `PAGADO` o `EN_PRODUCCION`). El detalle incluye el producto/talle y la imagen y parámetros del diseño personalizado.
 - Cancelación de pedidos `PENDIENTES` con `POST /orders/:id/cancel`: pasa el pedido a `CANCELADO` y devuelve el stock de los ítems de catálogo en una transacción.
 - Pagos con Mercado Pago: preferencia de Checkout Pro con vencimiento configurable, webhook idempotente y sincronización manual del pago. Si no se puede crear la preferencia, el pedido huérfano se cancela y libera el stock.
-- Interfaz del personalizador para cargar una imagen PNG/JPEG, moverla o escalarla sobre una remera y elegir talle.
+- Panel de administración de precios del personalizador por talle.
 
-### En desarrollo o pendientes de integración
+### Pendientes de integración real
 
-- La persistencia de los diseños personalizados y la subida de imágenes a Cloudinary todavía no están implementadas: el personalizador arma la vista previa en el navegador.
-- Los endpoints de `/cart` son respuestas de ejemplo; el carrito real vive en el frontend con Zustand y todavía no se persiste entre recargas.
 - El flujo de Mercado Pago está cubierto con mocks, pero falta probarlo contra el sandbox real: no hay `MP_ACCESS_TOKEN` en el entorno de desarrollo. Ver `docs/PENDIENTES.md`.
+- La subida a Cloudinary está implementada, pero falta probarla con una cuenta real. Sin `CLOUDINARY_URL`, el fallback local funciona.
+- El carrito vive en Zustand y no se persiste entre recargas.
+- No hay tests end-to-end del flujo completo; sí hay tests unitarios de los servicios.
 
 ## Requisitos
 
@@ -49,12 +53,15 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-La primera ejecución instala las dependencias dentro de las imágenes, genera el cliente de Prisma y sincroniza el esquema de la base de datos. Una vez iniciados los servicios:
+La primera ejecución instala las dependencias dentro de las imágenes, genera el cliente de Prisma y aplica las migraciones versionadas con `prisma migrate deploy`. Una vez iniciados los servicios:
 
-- Aplicación web: <http://localhost:3000>
+- Aplicación web: <http://localhost:3002>
 - API: <http://localhost:3001>
-- Documentación Swagger: <http://localhost:3001/api>
 - PostgreSQL desde el equipo anfitrión: `localhost:5433`
+
+Los orígenes permitidos por CORS se configuran con `CORS_ORIGINS` (lista separada por comas). El compose usa `http://localhost:3002` y `http://127.0.0.1:3002` por defecto.
+
+La zona de cobertura de RN-02/RN-03 se edita en un único archivo: `shared/zona-cobertura.json`. Hoy contiene solo `resistencia`; el compose lo monta en `/shared` para que lo lean backend y frontend.
 
 Para detener los servicios, presioná `Ctrl+C` y ejecutá:
 
@@ -75,11 +82,12 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
    docker compose up -d postgres
    ```
 
-2. Creá `backend/.env` con la conexión al puerto publicado por Compose y un secreto JWT propio:
+2. Creá `backend/.env` con la conexión al puerto publicado por Compose, un secreto JWT propio y el origen del frontend local:
 
    ```dotenv
    DATABASE_URL="postgresql://onlywear:onlywear@localhost:5433/onlywear"
    JWT_SECRET="reemplazar-por-un-secreto-largo"
+   CORS_ORIGINS="http://localhost:3002"
    ```
 
    Si cambiaste usuario, contraseña o base de datos en `.env`, actualizá también `DATABASE_URL`. No uses el secreto de ejemplo en un entorno compartido o productivo.
@@ -96,16 +104,16 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 
    `prisma migrate deploy` aplica las migraciones versionadas de `backend/prisma/migrations` sin pedir confirmación. Es el comando que hay que usar también al desplegar en cualquier entorno. Para crear una migración nueva durante el desarrollo se usa `npx prisma migrate dev --name <nombre>` y después `npx prisma generate`.
 
-4. En otra terminal, instalá las dependencias del frontend e iniciá Next.js:
+4. En otra terminal, instalá las dependencias del frontend e iniciá Next.js en el puerto 3002:
 
    ```powershell
    Set-Location frontend
    npm install
    $env:NEXT_PUBLIC_API_URL = "http://localhost:3001"
-   npm run dev
+   npm run dev -- -p 3002
    ```
 
-   La interfaz quedará disponible en <http://localhost:3000>. `NEXT_PUBLIC_API_URL` indica la URL de la API que utilizará el cliente.
+   La interfaz quedará disponible en <http://localhost:3002>. `NEXT_PUBLIC_API_URL` indica la URL de la API que utilizará el cliente.
 
 ## Variables de entorno
 
@@ -117,12 +125,14 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `DATABASE_URL` | URL de conexión de Prisma a PostgreSQL. Compose la configura para el contenedor del backend; para una ejecución local del backend debe definirse en `backend/.env`. |
 | `JWT_SECRET` | Secreto usado para firmar y verificar tokens JWT. |
 | `NEXT_PUBLIC_API_URL` | URL base de la API para el frontend. Compose usa `http://localhost:3001`. |
+| `CORS_ORIGINS` | Lista de orígenes permitidos por CORS, separados por coma. Por defecto `http://localhost:3002,http://127.0.0.1:3002`. |
+| `ZONA_COBERTURA_FILE` | Ruta opcional al JSON de zona de cobertura. Compose usa `/shared/zona-cobertura.json`; en local se resuelve `shared/zona-cobertura.json` desde `backend/`. |
 | `MP_ACCESS_TOKEN` | Access token de Mercado Pago (sandbox o producción). Sin este valor, los endpoints de pago devuelven un error controlado (`503`). |
 | `MP_PREFERENCE_TTL_MINUTES` | Minutos de validez de la preferencia de Mercado Pago. Por defecto `30`; se limita a `1440` (24 horas). |
 | `MP_WEBHOOK_SECRET` | Secreto para validar la firma `x-signature` del webhook. Si falta, la validación se omite y queda pendiente. |
-| `FRONTEND_URL` | URL del frontend usada en las `back_urls` de Mercado Pago. Por defecto `http://localhost:3000`. |
+| `FRONTEND_URL` | URL del frontend usada en las `back_urls` de Mercado Pago. Por defecto `http://localhost:3002`. |
 | `API_PUBLIC_URL` | URL pública del backend para que Mercado Pago envíe el webhook (`/payments/webhook`). Si falta, no se registra `notification_url` y queda la sincronización manual. |
-| `CLOUDINARY_URL` | Reservada para la futura integración de almacenamiento de imágenes; todavía no se usa. |
+| `CLOUDINARY_URL` | Credencial de Cloudinary (`cloudinary://api_key:api_secret@cloud_name`). Si falta, las imágenes se guardan en `backend/uploads`. |
 | `ADMIN_EMAIL` | Email del administrador que crea `npm run db:seed`. |
 | `ADMIN_PASSWORD` | Contraseña del administrador si el seed crea el usuario (mínimo 8 caracteres). |
 | `ADMIN_NOMBRE` | Nombre visible del administrador creado por el seed. |
@@ -140,13 +150,14 @@ npm run db:seed
 
 - Si el email no existe, crea el usuario con rol `ADMINISTRADOR` y la contraseña indicada.
 - Si el email ya existe, solo lo promueve a `ADMINISTRADOR` y conserva su contraseña original.
+- El seed también crea los precios de personalización por defecto (S, M, L, XL, XXL) sin pisar los valores que ya haya cambiado el administrador.
 - Los valores por defecto de desarrollo son `admin@onlywear.local` / `admin12345`.
 
-Después podés iniciar sesión en <http://localhost:3000/login> y entrar al panel en `/admin`. Un usuario `CLIENTE` que intente abrir `/admin` es redirigido al login con un mensaje de permisos.
+Después podés iniciar sesión en <http://localhost:3002/login> y entrar al panel en `/admin`. Un usuario `CLIENTE` que intente abrir `/admin` es redirigido al login con un mensaje de permisos.
 
 ## API REST
 
-La API corre por defecto en el puerto `3001`. La especificación interactiva de Swagger está publicada en `/api`.
+La API corre por defecto en el puerto `3001`. No hay Swagger UI montada; los controladores usan decoradores de `@nestjs/swagger` para una futura publicación.
 
 ### General y autenticación
 
@@ -175,15 +186,17 @@ La API corre por defecto en el puerto `3001`. La especificación interactiva de 
 
 Las rutas `GET /catalog/admin`, `GET /catalog/admin/:id` y todas las de escritura requieren JWT con rol `ADMINISTRADOR`. Sin token devuelven `401`; con un token de cliente, `403`.
 
-### Carrito (prototipo)
+### Personalizador, diseños y archivos
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/cart` | Esqueleto de creación de carrito; no persiste datos. |
-| `GET` | `/cart` | Esqueleto de listado; no consulta carritos reales. |
-| `GET` | `/cart/:id` | Esqueleto de consulta por identificador numérico. |
-| `PATCH` | `/cart/:id` | Esqueleto de actualización. |
-| `DELETE` | `/cart/:id` | Esqueleto de eliminación. |
+| `GET` | `/personalizador/precios` | Público. Lista el precio vigente de cada talle. |
+| `PATCH` | `/personalizador/precios/:talle` | Solo administrador. Actualiza el precio de un talle. |
+| `POST` | `/uploads` | Requiere JWT. Recibe `multipart/form-data` con el campo `file` (PNG, JPEG o WebP, máximo 5 MB). Devuelve `{ url, provider }`. |
+| `POST` | `/disenios` | Requiere JWT. Crea un diseño con `imagenUrl`, `posicionX`, `posicionY`, `escala` y `talle`. El precio sale de `PrecioPersonalizado`. |
+| `GET` | `/disenios/:id` | Requiere JWT. Devuelve el diseño si pertenece al usuario o si quien consulta es administrador. |
+
+Las posiciones se expresan en porcentaje (0 a 100) y la escala entre `0.5` y `1.5` (50 % a 150 %). La imagen debe ser una URL `http(s)` o una ruta `/uploads/...`.
 
 ### Pedidos
 
@@ -203,10 +216,22 @@ Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO`, `ENT
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `POST` | `/checkout` | Requiere JWT. Crea el pedido, valida stock y calcula el total en el servidor. |
+| `POST` | `/checkout` | Requiere JWT. Crea el pedido, valida stock y calcula el total en el servidor. Acepta ítems `CATALOGO` y `PERSONALIZADO`. |
 | `POST` | `/payments/preference` | Requiere JWT. Recibe `{ "pedidoId": "uuid" }` y devuelve el link de Checkout Pro con vencimiento. |
 | `POST` | `/payments/webhook` | Notificación de Mercado Pago (sin JWT). Responde `200` al instante y procesa en segundo plano. |
 | `GET` | `/payments/sync?paymentId=...` | Sincroniza el estado de un pago con el pedido. |
+
+Un ítem `CATALOGO` debe enviar solo `talleProductoId`; un ítem `PERSONALIZADO`, solo `disenioPersonalizadoId`. El checkout vuelve a validar que el diseño pertenezca al usuario y recalcula el precio del talle desde `PrecioPersonalizado`, sin confiar en el precio guardado en el diseño.
+
+#### Migración del personalizador
+
+La migración `20261101155438_personalizador_precios_fks`:
+
+- crea la tabla `PrecioPersonalizado` (talle como PK y precio);
+- agrega las relaciones y FKs de `ItemPedido` con `TalleProducto` y `DisenioPersonalizado`;
+- agrega el CHECK `ItemPedido_tipo_referencia_check`, que exige exactamente una referencia según `tipo`: `CATALOGO` → `talleProductoId`; `PERSONALIZADO` → `disenioPersonalizadoId`.
+
+Se aplica con `npx prisma migrate deploy`. El compose ya usa ese comando; no se usa `prisma db push`.
 
 #### Flujo de Mercado Pago
 
@@ -221,10 +246,21 @@ Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO`, `ENT
 
 Los detalles de estados, errores y casos no cubiertos están en `docs/PEDIDOS-Y-PAGOS.md`.
 
+## Decisiones de diseño
+
+- **Personalizador 2D con SVG + Pointer Events, no Fabric.js.** La vista previa se compone con una imagen de remera y una capa SVG; la posición se guarda en porcentajes y la escala entre 0.5 y 1.5. Esto evita una dependencia pesada de canvas, mantiene el estado en React y permite que el backend guarde parámetros reproducibles. Fabric.js quedó fuera del proyecto.
+- **Jest, no Vitest.** El backend usa Jest con mocks de Prisma y de los servicios externos. Los tests unitarios cubren autenticación, catálogo, checkout, pedidos, pagos, diseños, precios y uploads.
+- **Faltan tests end-to-end.** No hay una suite que levante API + base + navegador y recorra catálogo → personalizador → carrito → login → checkout → pedido en admin. La validación de ese flujo es manual por ahora.
+- **El servidor es la fuente de verdad del precio.** `DisenioPersonalizado.precio` es un snapshot; el checkout vuelve a leer `PrecioPersonalizado` para cobrar el valor vigente. El cliente nunca define el precio.
+- **Un solo archivo para la zona.** `shared/zona-cobertura.json` define localidades y nombre visible. Hoy solo incluye Resistencia; la decisión de sumar Barranqueras, Fontana o Puerto Vilelas es del dueño.
+- **CORS por lista.** `CORS_ORIGINS` acepta varios orígenes separados por coma; el compose mantiene el frontend en `3002`.
+- **Migraciones versionadas.** La estrategia oficial es `prisma migrate deploy`; `prisma db push` no se usa en Compose ni en los Dockerfiles.
+
 ## Documentación
 
 - `docs/PEDIDOS-Y-PAGOS.md`: estados del pedido, cancelación, flujo de Mercado Pago, errores y migraciones.
 - `docs/PENDIENTES.md`: alcance no cubierto en v1, pruebas que faltan contra servicios reales y deuda técnica conocida.
+- `docs/auditoria-estado.md`: auditoría técnica del estado del proyecto.
 
 ## Comandos útiles
 
@@ -234,9 +270,11 @@ Los comandos del backend se ejecutan desde `backend/`; los del frontend, desde `
 | --- | --- | --- |
 | Backend | `npm run start:dev` | Inicia NestJS en modo desarrollo con recarga. |
 | Backend | `npm run build` | Compila la API. |
-| Backend | `npm run db:seed` | Crea o promueve el administrador definido en `backend/.env`. |
-| Backend | `npm test` | Ejecuta las pruebas unitarias. |
-| Backend | `npm run test:e2e` | Ejecuta las pruebas end-to-end. |
-| Frontend | `npm run dev` | Inicia Next.js en modo desarrollo. |
+| Backend | `npm run db:seed` | Crea o promueve el administrador y carga los precios por defecto del personalizador. |
+| Backend | `npm test` | Ejecuta las pruebas unitarias con Jest. |
+| Backend | `npm run test:e2e` | Ejecuta el script de pruebas end-to-end (todavía sin suite completa). |
+| Backend | `npm run lint` | Ejecuta `oxlint` sobre `src/` y `test/`. |
+| Frontend | `npm run dev -- -p 3002` | Inicia Next.js en modo desarrollo en el puerto 3002. |
 | Frontend | `npm run build` | Genera la compilación de producción. |
 | Frontend | `npm run start` | Sirve la compilación de producción. |
+| Frontend | `npm run lint` | Ejecuta ESLint con `next/core-web-vitals`. |
