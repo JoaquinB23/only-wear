@@ -26,9 +26,6 @@ const slides = [
 
 export function HomeTshirtCarousel() {
   const [activeSlide, setActiveSlide] = useState(0);
-  const slide = slides[activeSlide];
-
-  if (!slide) return null;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -37,6 +34,10 @@ export function HomeTshirtCarousel() {
 
     return () => window.clearInterval(timer);
   }, []);
+
+  const slide = slides[activeSlide];
+
+  if (!slide) return null;
 
   function showPrevious(): void {
     setActiveSlide((current) => (current + slides.length - 1) % slides.length);
