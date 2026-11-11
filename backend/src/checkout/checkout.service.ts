@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { MetodoPago, Prisma, TipoEntrega, TipoItem } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ZONA_COBERTURA, normalizar } from './checkout.constants';
+import { ZONA_COBERTURA, ZONA_NOMBRE, normalizar } from './checkout.constants';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 
 interface Linea {
@@ -130,7 +130,7 @@ export class CheckoutService {
       }
       if (!enZona) {
         throw new BadRequestException(
-          'El pago en efectivo solo está disponible dentro de la zona de Resistencia',
+          `El pago en efectivo solo está disponible dentro de la zona de ${ZONA_NOMBRE}`,
         );
       }
     }
@@ -138,7 +138,7 @@ export class CheckoutService {
     if (dto.tipoEntrega === TipoEntrega.ENVIO_EN_EL_DIA) {
       if (!enZona) {
         throw new BadRequestException(
-          'El envío en el día solo está disponible dentro de la zona de Resistencia',
+          `El envío en el día solo está disponible dentro de la zona de ${ZONA_NOMBRE}`,
         );
       }
       if (!dto.direccion?.trim()) {

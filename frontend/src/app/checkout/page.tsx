@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, LockKeyhole, ShoppingBag } from "lucide-react";
-import { estaEnZona, validarEntregaYPago } from "@/lib/checkout-rules";
+import { ZONA_NOMBRE, estaEnZona, validarEntregaYPago } from "@/lib/checkout-rules";
 import { apiService, clearToken, getToken } from "@/services/api";
 import { useCartStore } from "@/store/cart-store";
 import type { MetodoPago, Pedido, TipoEntrega } from "@/types";
@@ -23,7 +23,7 @@ export default function CheckoutPage() {
   const [hasSession, setHasSession] = useState(false);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("MERCADO_PAGO");
   const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>("ENCUENTRO_LOCAL");
-  const [localidad, setLocalidad] = useState("Resistencia");
+  const [localidad, setLocalidad] = useState(ZONA_NOMBRE);
   const [direccion, setDireccion] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -244,7 +244,7 @@ export default function CheckoutPage() {
                     required
                     value={localidad}
                     onChange={(event) => setLocalidad(event.target.value)}
-                    placeholder="Resistencia"
+                    placeholder={ZONA_NOMBRE}
                   />
                 </label>
 
@@ -263,12 +263,12 @@ export default function CheckoutPage() {
 
                 {cashRequiresPickup && (
                   <p className="ow-form-note">
-                    El pago en efectivo solo aplica con encuentro local dentro de Resistencia.
+                    El pago en efectivo solo aplica con encuentro local dentro de {ZONA_NOMBRE}.
                   </p>
                 )}
                 {needsAddress && (
                   <p className="ow-form-note">
-                    El envío en el día solo está disponible dentro de la zona de Resistencia.
+                    El envío en el día solo está disponible dentro de la zona de {ZONA_NOMBRE}.
                   </p>
                 )}
                 {localidad.trim() !== "" &&
@@ -276,8 +276,8 @@ export default function CheckoutPage() {
                   (cashRequiresPickup || needsAddress) && (
                     <p className="ow-form-note ow-form-note-error">
                       {needsAddress
-                        ? `“${localidad.trim()}” está fuera de la zona de envío en el día (Resistencia).`
-                        : `“${localidad.trim()}” está fuera de la zona de pago en efectivo (Resistencia).`}
+                        ? `“${localidad.trim()}” está fuera de la zona de envío en el día (${ZONA_NOMBRE}).`
+                        : `“${localidad.trim()}” está fuera de la zona de pago en efectivo (${ZONA_NOMBRE}).`}
                     </p>
                   )}
 

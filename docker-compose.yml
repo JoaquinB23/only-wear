@@ -26,10 +26,12 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-onlywear}:${POSTGRES_PASSWORD:-onlywear}@postgres:5432/${POSTGRES_DB:-onlywear}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3002,http://127.0.0.1:3002}
+      ZONA_COBERTURA_FILE: /shared/zona-cobertura.json
     ports:
       - "3001:3001"
     volumes:
       - ./backend:/app
+      - ./shared:/shared:ro
       - /app/node_modules
     depends_on:
       postgres:
@@ -50,6 +52,7 @@ services:
       - "3002:3000"
     volumes:
       - ./frontend:/app
+      - ./shared:/shared:ro
       - /app/node_modules
       - /app/.next
     depends_on:
