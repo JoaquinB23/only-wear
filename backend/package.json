@@ -14,6 +14,8 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "db:seed": "node prisma/seed.mjs",
+    "cleanup:validation": "node scripts/cleanup-validation.mjs",
+    "perf:catalog": "node scripts/perf-catalog.mjs",
     "lint": "oxlint src/ test/",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",

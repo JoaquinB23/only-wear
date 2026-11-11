@@ -2,13 +2,13 @@
 
 Only Wear es una aplicación web para personalizar remeras y administrar un catálogo de productos. El repositorio contiene un frontend, una API REST y una base de datos PostgreSQL.
 
-> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout mixto, el personalizador con diseños persistidos, la subida de imágenes, la administración de pedidos y el flujo de pagos con Mercado Pago ya están integrados. El flujo de Mercado Pago está probado con mocks y todavía no contra el sandbox real; las credenciales reales de Mercado Pago y Cloudinary quedan pendientes (ver `docs/PENDIENTES.md`).
+> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout mixto, el personalizador con diseños persistidos, la subida de imágenes, la administración de pedidos y el flujo de pagos con Mercado Pago ya están integrados. El carrito persiste entre recargas y se revalida contra la API; la home y el catálogo consumen datos reales. El flujo de Mercado Pago está probado con mocks y todavía no contra el sandbox real; las credenciales reales de Mercado Pago y Cloudinary quedan pendientes (ver `docs/PENDIENTES.md`).
 
 ## Tecnologías
 
 - **Frontend:** Next.js 15, React 19 y TypeScript.
 - **Personalizador:** SVG + Pointer Events para cargar, ubicar y escalar una imagen sobre una vista previa de remera. No usa Fabric.js.
-- **Estado frontend:** Zustand para el carrito. El carrito todavía no se persiste entre recargas.
+- **Estado frontend:** Zustand para el carrito, persistido en `localStorage` con versión y migración. Tests del store y de la revalidación con Vitest + jsdom.
 - **Backend:** NestJS 12 y TypeScript.
 - **Persistencia:** PostgreSQL 16 y Prisma 7 (`@prisma/client` con el adaptador `pg`).
 - **Autenticación:** JWT, Passport y `bcrypt` para el hash de contraseñas.
@@ -31,13 +31,17 @@ Only Wear es una aplicación web para personalizar remeras y administrar un cat�
 - Cancelación de pedidos `PENDIENTES` con `POST /orders/:id/cancel`: pasa el pedido a `CANCELADO` y devuelve el stock de los ítems de catálogo en una transacción.
 - Pagos con Mercado Pago: preferencia de Checkout Pro con vencimiento configurable, webhook idempotente y sincronización manual del pago. Si no se puede crear la preferencia, el pedido huérfano se cancela y libera el stock.
 - Panel de administración de precios del personalizador por talle.
+- Carrito persistente: Zustand `persist` con `version: 1` y `migrate`, `localStorage` protegido con fallback en memoria y contador renderizado después de montar. Al cargar se revalidan existencia, stock y precio contra la API; si cambia algo se avisa y se actualiza el carrito, y si la red falla el carrito se conserva. Se vacía al confirmar el pedido, no al cerrar sesión.
+- Home con datos reales de `GET /catalog`: destacados = productos visibles con stock, máximo tres, con estados de carga, error y catálogo vacío. Las imágenes remotas de Unsplash se reemplazaron por archivos locales y las del catálogo.
+- Escala del personalizador limitada a 50 %–150 % en la UI, alineada con el DTO del backend y con HU4.
+- Build de producción del frontend en Docker (multi-stage) con el contexto de la raíz para acceder a `shared/zona-cobertura.json`.
+- Scripts de limpieza de datos de validación y de medición de rendimiento de HU1; procedimiento de HU3 documentado.
 
 ### Pendientes de integración real
 
 - El flujo de Mercado Pago está cubierto con mocks, pero falta probarlo contra el sandbox real: no hay `MP_ACCESS_TOKEN` en el entorno de desarrollo. Ver `docs/PENDIENTES.md`.
 - La subida a Cloudinary está implementada, pero falta probarla con una cuenta real. Sin `CLOUDINARY_URL`, el fallback local funciona.
-- El carrito vive en Zustand y no se persiste entre recargas.
-- No hay tests end-to-end del flujo completo; sí hay tests unitarios de los servicios.
+- No hay tests end-to-end automatizados del flujo completo; sí hay tests unitarios de los servicios y del carrito. El recorrido catálogo → personalizador → carrito → login → checkout → admin se validó manualmente.
 
 ## Requisitos
 
@@ -61,7 +65,13 @@ La primera ejecución instala las dependencias dentro de las imágenes, genera e
 
 Los orígenes permitidos por CORS se configuran con `CORS_ORIGINS` (lista separada por comas). El compose usa `http://localhost:3002` y `http://127.0.0.1:3002` por defecto.
 
-La zona de cobertura de RN-02/RN-03 se edita en un único archivo: `shared/zona-cobertura.json`. Hoy contiene solo `resistencia`; el compose lo monta en `/shared` para que lo lean backend y frontend.
+La zona de cobertura de RN-02/RN-03 se edita en un único archivo: `shared/zona-cobertura.json`. Hoy contiene solo `resistencia`; el compose lo monta en `/shared` para que lo lean backend y frontend. El frontend genera `src/lib/zona-cobertura.json` desde ese archivo en `predev` y `prebuild` porque Turbopack no resuelve imports fuera de su raíz.
+
+El servicio `frontend` de Compose usa un Dockerfile multi-stage de producción y un contexto de build en la raíz del repositorio, para que `shared/` esté disponible durante `next build`. Para verificar solo la imagen:
+
+```powershell
+docker compose build frontend
+```
 
 Para detener los servicios, presioná `Ctrl+C` y ejecutá:
 
@@ -249,17 +259,22 @@ Los detalles de estados, errores y casos no cubiertos están en `docs/PEDIDOS-Y-
 ## Decisiones de diseño
 
 - **Personalizador 2D con SVG + Pointer Events, no Fabric.js.** La vista previa se compone con una imagen de remera y una capa SVG; la posición se guarda en porcentajes y la escala entre 0.5 y 1.5. Esto evita una dependencia pesada de canvas, mantiene el estado en React y permite que el backend guarde parámetros reproducibles. Fabric.js quedó fuera del proyecto.
-- **Jest, no Vitest.** El backend usa Jest con mocks de Prisma y de los servicios externos. Los tests unitarios cubren autenticación, catálogo, checkout, pedidos, pagos, diseños, precios y uploads.
+- **Jest en backend y Vitest en frontend.** El backend usa Jest con mocks de Prisma y de los servicios externos. El frontend usa Vitest + jsdom para el carrito, la migración, la revalidación y los límites de escala. La validación end-to-end del flujo sigue siendo manual.
 - **Faltan tests end-to-end.** No hay una suite que levante API + base + navegador y recorra catálogo → personalizador → carrito → login → checkout → pedido en admin. La validación de ese flujo es manual por ahora.
 - **El servidor es la fuente de verdad del precio.** `DisenioPersonalizado.precio` es un snapshot; el checkout vuelve a leer `PrecioPersonalizado` para cobrar el valor vigente. El cliente nunca define el precio.
 - **Un solo archivo para la zona.** `shared/zona-cobertura.json` define localidades y nombre visible. Hoy solo incluye Resistencia; la decisión de sumar Barranqueras, Fontana o Puerto Vilelas es del dueño.
 - **CORS por lista.** `CORS_ORIGINS` acepta varios orígenes separados por coma; el compose mantiene el frontend en `3002`.
 - **Migraciones versionadas.** La estrategia oficial es `prisma migrate deploy`; `prisma db push` no se usa en Compose ni en los Dockerfiles.
 
+## Dependencias y `npm audit`
+
+El 11/11/2026, `npm audit` reportó 6 vulnerabilidades moderadas en el frontend (`@typescript-eslint/*` y `minimatch`) y 36 en el backend (6 low, 20 moderate, 9 high, 1 critical). No se ejecutó `npm audit fix --force`: propone cambios mayores que pueden romper la app. En el frontend se subió Vitest a 5.1.0 y `@types/node` a 24, lo que eliminó dos vulnerabilidades críticas de desarrollo que había introducido Vitest 3. La deuda restante queda en `docs/PENDIENTES.md` para evaluarla con el equipo.
+
 ## Documentación
 
 - `docs/PEDIDOS-Y-PAGOS.md`: estados del pedido, cancelación, flujo de Mercado Pago, errores y migraciones.
 - `docs/PENDIENTES.md`: alcance no cubierto en v1, pruebas que faltan contra servicios reales y deuda técnica conocida.
+- `docs/rendimiento.md`: metodología y resultados reales de HU1 y HU3.
 - `docs/auditoria-estado.md`: auditoría técnica del estado del proyecto.
 
 ## Comandos útiles
@@ -271,10 +286,13 @@ Los comandos del backend se ejecutan desde `backend/`; los del frontend, desde `
 | Backend | `npm run start:dev` | Inicia NestJS en modo desarrollo con recarga. |
 | Backend | `npm run build` | Compila la API. |
 | Backend | `npm run db:seed` | Crea o promueve el administrador y carga los precios por defecto del personalizador. |
+| Backend | `npm run cleanup:validation` | Borra datos de validación (`valida-*`, `escalada-*`, `fase1-*`). Acepta `-- --dry-run`; pide confirmación y se niega con `NODE_ENV=production`. |
+| Backend | `npm run perf:catalog` | Mide `GET /catalog` para HU1. Acepta `-- --runs 20 --warmup 3 --json`. |
 | Backend | `npm test` | Ejecuta las pruebas unitarias con Jest. |
 | Backend | `npm run test:e2e` | Ejecuta el script de pruebas end-to-end (todavía sin suite completa). |
 | Backend | `npm run lint` | Ejecuta `oxlint` sobre `src/` y `test/`. |
-| Frontend | `npm run dev -- -p 3002` | Inicia Next.js en modo desarrollo en el puerto 3002. |
-| Frontend | `npm run build` | Genera la compilación de producción. |
+| Frontend | `npm run dev -- -p 3002` | Sincroniza la zona de cobertura e inicia Next.js en el puerto 3002. |
+| Frontend | `npm run build` | Sincroniza la zona de cobertura y genera la compilación de producción. |
 | Frontend | `npm run start` | Sirve la compilación de producción. |
+| Frontend | `npm test` | Ejecuta los tests del frontend con Vitest. |
 | Frontend | `npm run lint` | Ejecuta ESLint con `next/core-web-vitals`. |
