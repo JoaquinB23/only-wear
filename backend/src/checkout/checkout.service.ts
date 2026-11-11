@@ -29,6 +29,12 @@ export class CheckoutService {
 
       for (const item of dto.items) {
         if (item.tipo === TipoItem.CATALOGO) {
+          if (!item.talleProductoId || item.disenioPersonalizadoId) {
+            throw new BadRequestException(
+              'Un ítem de catálogo debe indicar solo talleProductoId.',
+            );
+          }
+
           const talle = await tx.talleProducto.findUnique({
             where: { id: item.talleProductoId! },
             include: { producto: true },
@@ -55,18 +61,35 @@ export class CheckoutService {
             precioUnitario: talle.precio, // precio del servidor, nunca el del cliente
           });
         } else {
+          if (!item.disenioPersonalizadoId || item.talleProductoId) {
+            throw new BadRequestException(
+              'Un ítem personalizado debe indicar solo disenioPersonalizadoId.',
+            );
+          }
+
           const diseno = await tx.disenioPersonalizado.findUnique({
-            where: { id: item.disenioPersonalizadoId! },
+            where: { id: item.disenioPersonalizadoId },
           });
           if (!diseno || diseno.usuarioId !== usuarioId) {
             throw new NotFoundException('Diseño personalizado no encontrado');
+          }
+
+          // El precio del diseño es solo un snapshot: el cobro usa la tabla
+          // vigente de precios por talle (fuente de verdad del servidor).
+          const precio = await tx.precioPersonalizado.findUnique({
+            where: { talle: diseno.talle },
+          });
+          if (!precio) {
+            throw new BadRequestException(
+              `No hay precio configurado para el talle ${diseno.talle}.`,
+            );
           }
 
           lineas.push({
             tipo: TipoItem.PERSONALIZADO,
             disenioPersonalizadoId: diseno.id,
             cantidad: item.cantidad,
-            precioUnitario: diseno.precio,
+            precioUnitario: precio.precio,
           });
         }
       }

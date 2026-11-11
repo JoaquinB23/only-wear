@@ -50,12 +50,17 @@ export default function CheckoutPage() {
       return;
     }
 
-    const missingTalle = items.find(
-      (item) => !item.talleProductoId || !UUID_PATTERN.test(item.talleProductoId),
+    const invalidItem = items.find((item) =>
+      item.kind === "CATALOGO"
+        ? !item.talleProductoId || !UUID_PATTERN.test(item.talleProductoId)
+        : !item.disenioPersonalizadoId ||
+          !UUID_PATTERN.test(item.disenioPersonalizadoId),
     );
-    if (missingTalle) {
+    if (invalidItem) {
       setErrorMsg(
-        `"${missingTalle.title}" no tiene un talle válido del catálogo. Quitalo y volvé a agregarlo desde el catálogo o el personalizador con productos reales.`,
+        invalidItem.kind === "CATALOGO"
+          ? `"${invalidItem.title}" no tiene un talle válido del catálogo. Quitalo y volvé a agregarlo desde el catálogo.`
+          : `"${invalidItem.title}" no tiene un diseño guardado en el servidor. Quitalo y volvé a personalizarlo con la sesión iniciada.`,
       );
       return;
     }
@@ -75,11 +80,19 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
     try {
       const pedido = await apiService.createCheckout({
-        items: items.map((item) => ({
-          tipo: "CATALOGO" as const,
-          talleProductoId: item.talleProductoId as string,
-          cantidad: item.quantity,
-        })),
+        items: items.map((item) =>
+          item.kind === "PERSONALIZADO"
+            ? {
+                tipo: "PERSONALIZADO" as const,
+                disenioPersonalizadoId: item.disenioPersonalizadoId as string,
+                cantidad: item.quantity,
+              }
+            : {
+                tipo: "CATALOGO" as const,
+                talleProductoId: item.talleProductoId as string,
+                cantidad: item.quantity,
+              },
+        ),
         metodoPago,
         tipoEntrega,
         localidad: localidad.trim(),
