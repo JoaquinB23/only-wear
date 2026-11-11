@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Check, Eye, EyeOff, ImagePlus, LoaderCircle, PackagePlus, Pencil, Plus, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
+import { useAuth } from "@/hooks/useAuth";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService } from "@/services/api";
 import type { CreateCatalogDto, Producto } from "@/types";
 
@@ -26,10 +28,6 @@ const emptyForm: ProductForm = {
 
 const availableSizes = new Set(["S", "M", "L", "XL", "XXL"]);
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Ocurrió un error inesperado.";
-}
-
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Producto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,6 +37,8 @@ export default function AdminProductsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<ProductForm>(emptyForm);
   const [notice, setNotice] = useState("");
+  const { user } = useAuth();
+  const isAdmin = user?.rol === "ADMINISTRADOR";
 
   const reloadProducts = useCallback(async () => {
     setIsLoading(true);
@@ -53,8 +53,9 @@ export default function AdminProductsPage() {
   }, []);
 
   useEffect(() => {
+    if (!isAdmin) return;
     void reloadProducts();
-  }, [reloadProducts]);
+  }, [isAdmin, reloadProducts]);
 
   function openCreateForm(): void {
     setEditingProduct(null);
@@ -179,7 +180,7 @@ export default function AdminProductsPage() {
         <div><span className="ow-eyebrow ow-eyebrow-dark">CATÁLOGO CONECTADO A POSTGRESQL</span><h1>Productos</h1><p>Los cambios se guardan en la base y aparecen en la tienda.</p></div>
         <button type="button" className="ow-primary-button" onClick={openCreateForm}><Plus size={17} /> Nuevo producto</button>
       </div>
-      <div className="ow-demo-banner"><span className="ow-demo-banner-dot" /><span>Conectado al catálogo de la tienda. Las imágenes se optimizan y guardan junto al producto.</span></div>
+      <div className="ow-live-banner"><span className="ow-live-banner-dot" /><span>Conectado al catálogo de la tienda. Las imágenes se optimizan y guardan junto al producto.</span></div>
       {notice && <div className="ow-notice" role="status"><Check size={17} />{notice}<button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso"><X size={16} /></button></div>}
       {loadError && <div className="ow-notice ow-error-notice" role="alert">{loadError}<button type="button" onClick={() => void reloadProducts()}>Reintentar</button></div>}
 

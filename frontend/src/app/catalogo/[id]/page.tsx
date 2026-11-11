@@ -5,9 +5,9 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Heart, ShieldCheck, Truck } from "lucide-react";
 import { formatARS } from "@/components/admin-shell";
-import { toStoreProduct } from "@/lib/catalog-products";
-import type { DemoProduct } from "@/lib/demo-store";
+import { toStoreProduct, type CatalogProduct } from "@/lib/catalog-products";
 import { apiService } from "@/services/api";
+import { useCartStore } from "@/store/cart-store";
 
 function productSlug(name: string): string {
   return name
@@ -21,11 +21,12 @@ function productSlug(name: string): string {
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const productId = params.id;
-  const [product, setProduct] = useState<DemoProduct | null>(null);
+  const [product, setProduct] = useState<CatalogProduct | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
   const [message, setMessage] = useState("");
+  const addItem = useCartStore((state) => state.addItem);
 
   const loadProduct = useCallback(async () => {
     setIsLoading(true);
@@ -120,9 +121,24 @@ export default function ProductDetailPage() {
             type="button"
             className="ow-add-button"
             disabled={availableSizes.length === 0}
-            onClick={() => setMessage(selected ? `Listo: talle ${selected.label} seleccionado. Esta es una demostración; no se procesó ninguna compra.` : "Elegí un talle disponible para continuar.")}
+            onClick={() => {
+              if (!selected) {
+                setMessage("Elegí un talle disponible para continuar.");
+                return;
+              }
+              addItem({
+                kind: "CATALOGO",
+                title: product.name,
+                detail: product.category,
+                size: selected.label,
+                price: selected.price,
+                ...(product.image ? { image: product.image } : {}),
+                ...(selected.id ? { talleProductoId: selected.id } : {}),
+              });
+              setMessage(`Agregado al carrito: ${product.name}, talle ${selected.label}.`);
+            }}
           >
-            {availableSizes.length === 0 ? "Sin stock" : "Elegir esta prenda"}
+            {availableSizes.length === 0 ? "Sin stock" : "Agregar al carrito"}
             <ArrowRight size={17} />
           </button>
           {message && <p className="ow-detail-feedback" role="status"><Check size={16} />{message}</p>}

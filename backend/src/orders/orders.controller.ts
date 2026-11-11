@@ -2,14 +2,21 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
+  Req,
+  UseGuards,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
 import { Rol } from '@prisma/client';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 import { Roles } from '../common/decorators/roles.decorator';
 import { FilterOrdersDto } from './dto/filter-orders.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
@@ -21,26 +28,45 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Rol.ADMINISTRADOR)
   findAll(@Query() filters: FilterOrdersDto) {
-    // TODO(auth): Apply the JWT roles guard when the auth module is ready.
     return this.ordersService.findAll(filters.estado);
   }
 
+  @Get('mine')
+  @UseGuards(JwtAuthGuard)
+  findMine(@Req() req: AuthenticatedRequest) {
+    return this.ordersService.findMine(req.user.userId);
+  }
+
   @Get(':id')
-  @Roles(Rol.ADMINISTRADOR)
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    // TODO(auth): Apply the JWT roles guard when the auth module is ready.
-    return this.ordersService.findOne(id);
+  @UseGuards(JwtAuthGuard)
+  findOne(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.ordersService.findOneForUser(id, req.user);
   }
 
   @Patch(':id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Rol.ADMINISTRADOR)
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateOrderStatusDto,
   ) {
-    // TODO(auth): Apply the JWT roles guard when the auth module is ready.
     return this.ordersService.updateStatus(id, dto.estado);
+  }
+
+  // Dueño o administrador. Solo desde PENDIENTE; devuelve el stock de catálogo.
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  cancel(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.ordersService.cancelar(id, req.user);
   }
 }

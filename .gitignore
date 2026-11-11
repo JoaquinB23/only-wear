@@ -22,6 +22,9 @@
 !.env.example
 !.env.*.example
 
+# Imágenes subidas al fallback local de POST /uploads
+backend/uploads/
+
 # Logs and OS files
 npm-debug.log*
 yarn-debug.log*

@@ -2,75 +2,97 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import type { Producto } from "@/types";
 
-const slides = [
-  {
-    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1200&q=90",
-    name: "Esencial",
-    tone: "Gris piedra",
-    number: "01",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=1200&q=90",
-    name: "Heavy",
-    tone: "Negro",
-    number: "02",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1562157873-818bc0726f68?auto=format&fit=crop&w=1200&q=90",
-    name: "Oversize",
-    tone: "Grafito",
-    number: "03",
-  },
-];
+const FALLBACK_IMAGE = "/img/remera-base.png";
 
-export function HomeTshirtCarousel() {
+interface HomeTshirtCarouselProps {
+  /** Productos visibles con stock que trae la home desde GET /catalog. */
+  products: Producto[];
+}
+
+function productTone(product: Producto): string {
+  const withStock = product.talles.filter((size) => size.stock > 0);
+  const sizes = withStock.length > 0 ? withStock : product.talles;
+  const labels = sizes.map((size) => size.talle);
+  return labels.length > 0
+    ? `Talles ${labels.join(" · ")} · Stock disponible`
+    : "Edición limitada";
+}
+
+export function HomeTshirtCarousel({ products }: HomeTshirtCarouselProps) {
   const [activeSlide, setActiveSlide] = useState(0);
-  const slide = slides[activeSlide];
 
-  if (!slide) return null;
+  const slides =
+    products.length > 0
+      ? products.map((product, index) => ({
+          id: product.id,
+          image: product.imagenUrl || FALLBACK_IMAGE,
+          name: product.nombre,
+          tone: productTone(product),
+          number: String(index + 1).padStart(2, "0"),
+        }))
+      : [
+          {
+            id: "only-wear",
+            image: FALLBACK_IMAGE,
+            name: "Only Wear",
+            tone: "Personalizá tu remera",
+            number: "01",
+          },
+        ];
+
+  const slideCount = slides.length;
 
   useEffect(() => {
+    if (slideCount <= 1) return;
+
     const timer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % slides.length);
+      setActiveSlide((current) => (current + 1) % slideCount);
     }, 5000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [slideCount]);
+
+  // Si el catálogo cambia y la cantidad de slides baja, el índice activo puede
+  // quedar fuera de rango; el módulo lo mantiene siempre válido.
+  const slide = slides[activeSlide % slideCount];
+
+  if (!slide) return null;
 
   function showPrevious(): void {
-    setActiveSlide((current) => (current + slides.length - 1) % slides.length);
+    setActiveSlide((current) => (current + slideCount - 1) % slideCount);
   }
 
   function showNext(): void {
-    setActiveSlide((current) => (current + 1) % slides.length);
+    setActiveSlide((current) => (current + 1) % slideCount);
   }
 
   return (
     <div className="ow-home-visual" aria-roledescription="carrusel de remeras">
       <div className="ow-home-carousel">
-        <div className="ow-home-carousel-image" key={slide.number}>
-          <img src={slide.image} alt={`Remera ${slide.name} en tono ${slide.tone}`} />
+        <div className="ow-home-carousel-image" key={slide.id}>
+          <img src={slide.image} alt={`Remera ${slide.name}`} />
           <div className="ow-home-carousel-shade" />
         </div>
         <div className="ow-home-carousel-topline">
           <span>ONLY WEAR <i /> DIGITAL APPAREL</span>
-          <span>{slide.number} / 0{slides.length}</span>
+          <span>{slide.number} / {String(slideCount).padStart(2, "0")}</span>
         </div>
         <div className="ow-home-carousel-caption" aria-live="polite">
           <span>REMERAS · NUEVA COLECCIÓN</span>
           <h2>{slide.name}<span>.</span></h2>
-          <p>{slide.tone} <i /> Algodón premium</p>
+          <p>{slide.tone}</p>
         </div>
         <div className="ow-home-carousel-controls">
           <div className="ow-home-carousel-dots" aria-label="Elegir imagen">
             {slides.map((item, index) => (
               <button
-                key={item.number}
+                key={item.id}
                 type="button"
                 aria-label={`Ver remera ${item.name}`}
-                aria-pressed={activeSlide === index}
-                className={activeSlide === index ? "is-active" : ""}
+                aria-pressed={activeSlide % slideCount === index}
+                className={activeSlide % slideCount === index ? "is-active" : ""}
                 onClick={() => setActiveSlide(index)}
               />
             ))}

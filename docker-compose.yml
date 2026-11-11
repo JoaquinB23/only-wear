@@ -25,20 +25,26 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-onlywear}:${POSTGRES_PASSWORD:-onlywear}@postgres:5432/${POSTGRES_DB:-onlywear}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3002,http://127.0.0.1:3002}
+      ZONA_COBERTURA_FILE: /shared/zona-cobertura.json
     ports:
       - "3001:3001"
     volumes:
       - ./backend:/app
+      - ./shared:/shared:ro
       - /app/node_modules
     depends_on:
       postgres:
         condition: service_healthy
-    command: sh -c "npm ci && npx prisma generate && npx prisma db push && npm run start:dev"
+    command: sh -c "npm ci && npx prisma generate && npx prisma migrate deploy && npm run start:dev"
 
   frontend:
     build:
-      context: ./frontend
-      dockerfile: ../docker/frontend.Dockerfile
+      # La raíz es el contexto porque el frontend importa shared/zona-cobertura.json.
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
     restart: unless-stopped
     env_file:
       - .env
@@ -49,6 +55,7 @@ services:
       - "3002:3000"
     volumes:
       - ./frontend:/app
+      - ./shared:/shared:ro
       - /app/node_modules
       - /app/.next
     depends_on:

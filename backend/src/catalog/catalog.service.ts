@@ -164,7 +164,9 @@ export class CatalogService {
       );
     }
 
-    // TODO(orders): These scalar references have no Prisma relation/FK; coordinate a schema constraint to make this check race-safe.
+    // La FK con ON DELETE RESTRICT de ItemPedido.talleProductoId impide borrar
+    // un talle usado en un pedido, incluso si otro pedido se crea después del
+    // conteo. El conteo solo agrega un mensaje de error más claro.
     const orderItemCount = await this.prisma.itemPedido.count({
       where: { talleProductoId: sizeId },
     });
