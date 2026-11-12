@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+  <defs>
+    <linearGradient id="cyberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00ff66" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Fondo oscuro redondeado -->
+  <rect width="100" height="100" rx="22" fill="#0f172a" />
+  <rect width="96" height="96" x="2" y="2" rx="20" fill="none" stroke="#22c55e" stroke-width="2" stroke-opacity="0.4" />
+
+  <!-- Anillo orbital cyberpunk -->
+  <ellipse cx="50" cy="50" rx="38" ry="14" fill="none" stroke="url(#cyberGrad)" stroke-width="3.5" transform="rotate(-20 50 50)" filter="url(#glow)" />
+
+  <!-- Letras OW (Only Wear) -->
+  <text x="50" y="58" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="28" fill="#ffffff" text-anchor="middle" letter-spacing="-1">
+    OW
+  </text>
+
+  <!-- Destello / Estrella neon superior -->
+  <path d="M 68 30 Q 72 30 72 26 Q 72 30 76 30 Q 72 30 72 34 Q 72 30 68 30 Z" fill="#22c55e" filter="url(#glow)" />
+  <circle cx="72" cy="30" r="1.5" fill="#ffffff" />
+
+  <!-- Destello inferior -->
+  <path d="M 24 68 Q 28 68 28 64 Q 28 68 32 68 Q 28 68 28 72 Q 28 68 24 68 Z" fill="#22c55e" filter="url(#glow)" />
+  <circle cx="28" cy="68" r="1" fill="#ffffff" />
+</svg>

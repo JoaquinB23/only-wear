@@ -1,6 +1,8 @@
 import 'dotenv/config';
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { json, urlencoded } from 'express';
+import { json, static as expressStatic, urlencoded } from 'express';
+import { join } from 'node:path';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -8,11 +10,24 @@ async function bootstrap() {
   app.use(json({ limit: '3mb' }));
   app.use(urlencoded({ extended: true, limit: '3mb' }));
 
+  // Fallback local de POST /uploads cuando Cloudinary no está configurado.
+  app.use('/uploads', expressStatic(join(process.cwd(), 'uploads')));
+
+  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+
+  // Lista separada por comas. Si no se define, se usa el frontend local del
+  // compose (3002) y se mantiene FRONTEND_URL como compatibilidad.
+  const corsOrigins = (
+    process.env.CORS_ORIGINS ??
+    process.env.FRONTEND_URL ??
+    'http://localhost:3002,http://127.0.0.1:3002'
+  )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? [
-      'http://localhost:3000',
-      'http://127.0.0.1:3000',
-    ],
+    origin: corsOrigins,
     credentials: true,
   });
 

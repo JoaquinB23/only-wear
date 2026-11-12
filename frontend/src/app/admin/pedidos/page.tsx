@@ -1,59 +1,155 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { ArrowRight, Check, Clock3, PackageCheck, Truck } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowRight, Check, Clock3, LoaderCircle, PackageCheck, Truck, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
-import {
-  advanceDemoOrder,
-  getDemoSnapshot,
-  nextOrderStatus,
-  subscribeDemoStore,
-  type OrderStatus,
-} from "@/lib/demo-store";
+import { useAuth } from "@/hooks/useAuth";
+import { errorMessage } from "@/lib/api-errors";
+import { apiService } from "@/services/api";
+import type { EstadoPedido, Pedido } from "@/types";
 
-const statuses: Array<OrderStatus | "TODOS"> = [
+const statuses: Array<EstadoPedido | "TODOS"> = [
   "TODOS",
   "PENDIENTE",
   "PAGADO",
   "EN_PRODUCCION",
   "ENVIADO",
   "ENTREGADO",
+  "CANCELADO",
 ];
 
-const statusLabels: Record<OrderStatus, string> = {
+const statusLabels: Record<EstadoPedido, string> = {
   PENDIENTE: "Pendiente",
   PAGADO: "Pagado",
   EN_PRODUCCION: "En producción",
   ENVIADO: "Enviado",
   ENTREGADO: "Entregado",
+  CANCELADO: "Cancelado",
 };
 
-const statusIcons: Record<OrderStatus, typeof Clock3> = {
+const statusIcons: Record<EstadoPedido, typeof Clock3> = {
   PENDIENTE: Clock3,
   PAGADO: Check,
   EN_PRODUCCION: PackageCheck,
   ENVIADO: Truck,
   ENTREGADO: Check,
+  CANCELADO: X,
+};
+
+const nextStatusMap: Record<EstadoPedido, EstadoPedido | null> = {
+  PENDIENTE: "PAGADO",
+  PAGADO: "EN_PRODUCCION",
+  EN_PRODUCCION: "ENVIADO",
+  ENVIADO: "ENTREGADO",
+  ENTREGADO: null,
+  CANCELADO: null,
 };
 
 export default function AdminOrdersPage() {
-  const { orders } = useSyncExternalStore(
-    subscribeDemoStore,
-    getDemoSnapshot,
-    getDemoSnapshot,
-  );
-  const [filter, setFilter] = useState<OrderStatus | "TODOS">("TODOS");
-  const [notice, setNotice] = useState("");
-  const filteredOrders = orders.filter((order) => filter === "TODOS" || order.status === filter);
+  const [orders, setOrders] = useState<Pedido[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [filter, setFilter] = useState<EstadoPedido | "TODOS">("TODOS");
+  const [notice, setNotice] = useState<{ text: string; kind: "ok" | "error" } | null>(null);
+  const [updatingId, setUpdatingId] = useState("");
+  const { user } = useAuth();
+  const isAdmin = user?.rol === "ADMINISTRADOR";
+
+  const loadOrders = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError("");
+    try {
+      setOrders(await apiService.getPedidos());
+    } catch (error) {
+      setLoadError(`No pudimos cargar los pedidos. ${errorMessage(error)}`);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    void loadOrders();
+  }, [isAdmin, loadOrders]);
+
+  const filteredOrders = orders.filter((order) => filter === "TODOS" || order.estado === filter);
+
+  async function advanceOrder(order: Pedido): Promise<void> {
+    const nextStatus = nextStatusMap[order.estado];
+    if (!nextStatus) return;
+
+    setUpdatingId(order.id);
+    setNotice(null);
+    try {
+      const updated = await apiService.updatePedidoStatus(order.id, { estado: nextStatus });
+      setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setNotice({
+        kind: "ok",
+        text: `El pedido ${order.id.slice(0, 8)} avanzó a ${statusLabels[nextStatus]}.`,
+      });
+    } catch (error) {
+      // Incluye el 409 del backend con la transición permitida.
+      setNotice({
+        kind: "error",
+        text: `No se pudo actualizar el pedido. ${errorMessage(error)}`,
+      });
+    } finally {
+      setUpdatingId("");
+    }
+  }
+
+  async function cancelOrder(order: Pedido): Promise<void> {
+    const confirmado = window.confirm(
+      `¿Cancelar el pedido #${order.id.slice(0, 8)}? El stock de las prendas vuelve al catálogo.`,
+    );
+    if (!confirmado) return;
+
+    setUpdatingId(order.id);
+    setNotice(null);
+    try {
+      const updated = await apiService.cancelarPedido(order.id);
+      setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setNotice({
+        kind: "ok",
+        text: `El pedido ${order.id.slice(0, 8)} quedó cancelado y el stock volvió al catálogo.`,
+      });
+    } catch (error) {
+      setNotice({
+        kind: "error",
+        text: `No se pudo cancelar el pedido. ${errorMessage(error)}`,
+      });
+    } finally {
+      setUpdatingId("");
+    }
+  }
 
   return (
     <AdminShell>
       <div className="ow-admin-page-heading">
-        <div><span className="ow-eyebrow ow-eyebrow-dark">DE LA TIENDA A SU PUERTA</span><h1>Pedidos</h1><p>Cada pedido cuenta. Seguí su recorrido paso a paso.</p></div>
-        <div className="ow-orders-total">{orders.length}<span>PEDIDOS DE EJEMPLO</span></div>
+        <div>
+          <span className="ow-eyebrow ow-eyebrow-dark">DE LA TIENDA A SU PUERTA</span>
+          <h1>Pedidos</h1>
+          <p>Los pedidos se leen y actualizan en PostgreSQL a través de la API.</p>
+        </div>
+        <div className="ow-orders-total">{orders.length}<span>PEDIDOS</span></div>
       </div>
-      <div className="ow-demo-banner"><span className="ow-demo-banner-dot" /><span>Datos de demostración · Cambiar un estado solo actualiza esta sesión. No se realizan pagos.</span></div>
-      {notice && <div className="ow-notice" role="status"><Check size={17} />{notice}<button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso"><span>×</span></button></div>}
+
+      {notice && (
+        <div
+          className={notice.kind === "error" ? "ow-notice ow-error-notice" : "ow-notice"}
+          role={notice.kind === "error" ? "alert" : "status"}
+        >
+          {notice.kind === "error" ? <X size={17} /> : <Check size={17} />}
+          {notice.text}
+          <button type="button" onClick={() => setNotice(null)} aria-label="Cerrar aviso"><X size={16} /></button>
+        </div>
+      )}
+      {loadError && (
+        <div className="ow-notice ow-error-notice" role="alert">
+          {loadError}
+          <button type="button" onClick={() => void loadOrders()}>Reintentar</button>
+        </div>
+      )}
 
       <div className="ow-order-filters" role="group" aria-label="Filtrar pedidos por estado">
         {statuses.map((status) => (
@@ -70,37 +166,114 @@ export default function AdminOrdersPage() {
       </div>
 
       <div className="ow-orders-list">
-        {filteredOrders.length === 0 ? (
-          <div className="ow-empty-state"><h3>No hay pedidos en este estado.</h3><p>Elegí otro estado para ver más pedidos.</p></div>
-        ) : filteredOrders.map((order) => {
-          const NextIcon = statusIcons[order.status];
-          const nextStatus = nextOrderStatus(order.status);
-          return (
-            <article className="ow-order-card" key={order.id}>
-              <div className="ow-order-card-top">
-                <div><span className="ow-order-number">#{order.id}</span><span className={`ow-order-status status-${order.status.toLowerCase()}`}><NextIcon size={14} />{statusLabels[order.status]}</span></div>
-                <span className="ow-order-date">{new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(order.date))}</span>
-              </div>
-              <div className="ow-order-card-body">
-                <div className="ow-order-items"><span className="ow-table-label">ARTÍCULOS</span>{order.items.map((item) => <p key={item.name}>{item.quantity}<span>×</span>{item.name}</p>)}</div>
-                <div className="ow-order-total"><span className="ow-table-label">IMPORTE TOTAL</span><strong>{formatARS(order.total)}</strong><small>Importe de demostración</small></div>
-                <div className="ow-order-action">
-                  {nextStatus ? (
-                    <button type="button" onClick={() => {
-                      if (advanceDemoOrder(order.id)) {
-                        setNotice(`El pedido ${order.id} avanzó a ${statusLabels[nextStatus]}.`);
-                      }
-                    }}>
-                      Pasar a {statusLabels[nextStatus]} <ArrowRight size={15} />
-                    </button>
-                  ) : <span className="ow-delivered-label"><Check size={15} /> Pedido entregado</span>}
+        {isLoading ? (
+          <div className="ow-products-loading"><LoaderCircle className="ow-spin" size={20} /> Cargando pedidos de la base de datos...</div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="ow-empty-state">
+            <h3>No hay pedidos en este estado.</h3>
+            <p>Cuando se confirme una compra desde el checkout va a aparecer acá.</p>
+          </div>
+        ) : (
+          filteredOrders.map((order) => {
+            const StatusIcon = statusIcons[order.estado];
+            const nextStatus = nextStatusMap[order.estado];
+            return (
+              <article className="ow-order-card" key={order.id}>
+                <div className="ow-order-card-top">
+                  <div>
+                    <span className="ow-order-number">#{order.id.slice(0, 8)}</span>
+                    <span className={`ow-order-status status-${order.estado.toLowerCase()}`}>
+                      <StatusIcon size={14} />{statusLabels[order.estado]}
+                    </span>
+                  </div>
+                  <span className="ow-order-date">
+                    {new Intl.DateTimeFormat("es-AR", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    }).format(new Date(order.createdAt))}
+                  </span>
                 </div>
-              </div>
-            </article>
-          );
-        })}
+                <div className="ow-order-card-body">
+                  <div className="ow-order-items">
+                    <span className="ow-table-label">ARTÍCULOS</span>
+                    {order.items.map((item) => (
+                      <div className="ow-order-item" key={item.id}>
+                        <p>
+                          {item.cantidad}<span>×</span>
+                          {item.tipo === "PERSONALIZADO"
+                            ? "Remera personalizada"
+                            : item.talleProducto?.producto?.nombre ?? "Prenda de catálogo"}
+                        </p>
+                        {item.tipo === "CATALOGO" && item.talleProducto && (
+                          <small className="ow-order-item-meta">
+                            Talle {item.talleProducto.talle} · {formatARS(Number(item.precioUnitario))} c/u
+                          </small>
+                        )}
+                        {item.tipo === "PERSONALIZADO" && item.disenioPersonalizado && (
+                          <div className="ow-order-design">
+                            <img
+                              src={item.disenioPersonalizado.imagenUrl}
+                              alt="Diseño personalizado"
+                            />
+                            <div>
+                              <small className="ow-order-item-meta">
+                                Talle {item.disenioPersonalizado.talle} · {formatARS(Number(item.precioUnitario))} c/u
+                              </small>
+                              <small className="ow-order-item-meta">
+                                X {Math.round(item.disenioPersonalizado.posicionX)}% · Y{" "}
+                                {Math.round(item.disenioPersonalizado.posicionY)}% · Escala{" "}
+                                {Math.round(item.disenioPersonalizado.escala * 100)}%
+                              </small>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="ow-order-total">
+                    <span className="ow-table-label">IMPORTE TOTAL</span>
+                    <strong>{formatARS(Number(order.total))}</strong>
+                    <small>{order.metodoPago === "MERCADO_PAGO" ? "Mercado Pago" : "Efectivo"}</small>
+                  </div>
+                  <div className="ow-order-action">
+                    <div className="ow-order-actions">
+                      {nextStatus ? (
+                        <button
+                          type="button"
+                          disabled={updatingId === order.id}
+                          onClick={() => void advanceOrder(order)}
+                        >
+                          {updatingId === order.id ? <LoaderCircle className="ow-spin" size={15} /> : null}
+                          Pasar a {statusLabels[nextStatus]} <ArrowRight size={15} />
+                        </button>
+                      ) : order.estado === "CANCELADO" ? (
+                        <span className="ow-cancelled-label"><X size={15} /> Pedido cancelado</span>
+                      ) : (
+                        <span className="ow-delivered-label"><Check size={15} /> Pedido entregado</span>
+                      )}
+                      {order.estado === "PENDIENTE" && (
+                        <button
+                          type="button"
+                          className="ow-cancel-button"
+                          disabled={updatingId === order.id}
+                          onClick={() => void cancelOrder(order)}
+                        >
+                          <X size={15} /> Cancelar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
       </div>
-      <p className="ow-admin-disclaimer">Las transiciones siguen el flujo Pendiente → Pagado → En producción → Enviado → Entregado. No se procesan pagos.</p>
+      <p className="ow-admin-disclaimer">
+        Las transiciones siguen el flujo Pendiente → Pagado → En producción → Enviado → Entregado.
+        Un pedido pendiente también se puede cancelar: el stock vuelve al catálogo.
+      </p>
     </AdminShell>
   );
 }

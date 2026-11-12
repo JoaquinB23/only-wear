@@ -1,3 +1,17 @@
+export type Rol = "CLIENTE" | "ADMINISTRADOR" | "VENDEDOR";
+
+export type MetodoPago = "MERCADO_PAGO" | "EFECTIVO";
+export type TipoEntrega = "ENCUENTRO_LOCAL" | "ENVIO_EN_EL_DIA";
+export type TipoItem = "CATALOGO" | "PERSONALIZADO";
+export type Talle = "S" | "M" | "L" | "XL" | "XXL";
+export type EstadoPedido =
+  | "PENDIENTE"
+  | "PAGADO"
+  | "EN_PRODUCCION"
+  | "ENVIADO"
+  | "ENTREGADO"
+  | "CANCELADO";
+
 export interface TalleProducto {
   id: string;
   talle: string;
@@ -48,31 +62,123 @@ export interface SetProductVisibilityDto {
 }
 
 export interface FilterOrdersDto {
-  estado?: string;
+  estado?: EstadoPedido;
 }
 
 export interface UpdateOrderStatusDto {
-  estado: string;
+  estado: EstadoPedido;
+}
+
+export interface PrecioPersonalizado {
+  talle: Talle;
+  precio: number | string;
+  updatedAt: string;
+}
+
+export interface DisenioPersonalizado {
+  id: string;
+  usuarioId: string;
+  imagenUrl: string;
+  posicionX: number;
+  posicionY: number;
+  escala: number;
+  talle: Talle;
+  precio: number | string;
+  createdAt: string;
+}
+
+export interface CreateDisenioDto {
+  imagenUrl: string;
+  posicionX: number;
+  posicionY: number;
+  escala: number;
+  talle: Talle;
+}
+
+export interface UploadResponse {
+  url: string;
+  provider: "cloudinary" | "local";
 }
 
 export interface ItemPedido {
   id: string;
   pedidoId: string;
-  tipo: string;
-  talleProductoId?: string;
-  disenioPersonalizadoId?: string;
+  tipo: TipoItem;
+  talleProductoId?: string | null;
+  disenioPersonalizadoId?: string | null;
   cantidad: number;
-  precioUnitario: number;
+  precioUnitario: number | string;
+  talleProducto?: (TalleProducto & { producto?: Producto }) | null;
+  disenioPersonalizado?: DisenioPersonalizado | null;
 }
 
 export interface Pedido {
   id: string;
   usuarioId: string;
   items: ItemPedido[];
-  estado: string;
-  metodoPago: string;
-  tipoEntrega: string;
-  total: number;
+  estado: EstadoPedido;
+  metodoPago: MetodoPago;
+  tipoEntrega: TipoEntrega;
+  total: number | string;
   createdAt: string;
   updatedAt: string;
+  direccionEntrega?: string | null;
+  mpPaymentId?: string | null;
+  mpPreferenceId?: string | null;
+  mpPreferenceExpiresAt?: string | null;
+  revisionPago?: string | null;
+}
+
+// Autenticación
+export interface AuthUser {
+  id: string;
+  email: string;
+  nombre?: string | null;
+  rol: Rol;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  usuario: AuthUser;
+}
+
+export interface RegisterDto {
+  email: string;
+  password: string;
+  nombre?: string;
+}
+
+export interface LoginDto {
+  email: string;
+  password: string;
+}
+
+// Checkout y pagos
+export interface CheckoutItemDto {
+  tipo: TipoItem;
+  talleProductoId?: string;
+  disenioPersonalizadoId?: string;
+  cantidad: number;
+}
+
+export interface CreateCheckoutDto {
+  items: CheckoutItemDto[];
+  metodoPago: MetodoPago;
+  tipoEntrega: TipoEntrega;
+  localidad: string;
+  direccion?: string;
+}
+
+export interface PreferenceResponse {
+  pedidoId: string;
+  preferenceId: string | null;
+  initPoint: string | null;
+  sandboxInitPoint: string | null;
+  expiresAt?: string;
+}
+
+export interface PaymentSyncResponse {
+  pedidoId: string;
+  estado: EstadoPedido;
+  estadoPago: string;
 }

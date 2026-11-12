@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreatePreferenceDto } from './dto/create-preference.dto';
@@ -26,15 +36,25 @@ export class PaymentsController {
   }
 
   // Lo llama Mercado Pago (sin JWT). Acepta el formato del body y el de query string.
+  // Responde 200 al instante y procesa en segundo plano: MP reintenta si tardamos.
   @Post('webhook')
   @HttpCode(200)
-  async webhook(@Body() body: MpWebhookBody, @Query() query: Record<string, string>) {
+  webhook(
+    @Body() body: MpWebhookBody,
+    @Query() query: Record<string, string>,
+    @Headers('x-signature') signature?: string,
+    @Headers('x-request-id') requestId?: string,
+  ) {
     const tipo = body?.type ?? query.type ?? query.topic;
     const paymentId = body?.data?.id ?? query['data.id'] ?? query.id;
-    await this.paymentsService.procesarNotificacion(
-      tipo,
-      paymentId !== undefined ? String(paymentId) : undefined,
-    );
+    const id = paymentId !== undefined ? String(paymentId) : undefined;
+
+    // Si hay MP_WEBHOOK_SECRET configurado, una firma inválida corta con 401.
+    this.paymentsService.validarFirmaWebhook(signature, requestId, id);
+
+    // procesarNotificacion captura todos sus errores; no hay unhandled rejection.
+    void this.paymentsService.procesarNotificacion(tipo, id);
+
     return { received: true };
   }
 

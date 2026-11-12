@@ -1,7 +1,25 @@
-import type { DemoProduct } from "@/lib/demo-store";
 import type { Producto } from "@/types";
 
-export function toStoreProduct(product: Producto): DemoProduct {
+export interface CatalogSize {
+  /** id del TalleProducto en el backend. */
+  id: string;
+  label: string;
+  price: number;
+  stock: number;
+}
+
+/** Vista normalizada de Producto para las pantallas de tienda. */
+export interface CatalogProduct {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  image: string;
+  visible: boolean;
+  sizes: CatalogSize[];
+}
+
+export function toStoreProduct(product: Producto): CatalogProduct {
   const name = product.nombre;
   const normalizedName = name.toLocaleLowerCase("es");
   const category = normalizedName.startsWith("remera")
@@ -18,6 +36,7 @@ export function toStoreProduct(product: Producto): DemoProduct {
     image: product.imagenUrl ?? "",
     visible: product.visible,
     sizes: product.talles.map((size) => ({
+      id: size.id,
       label: size.talle,
       price: Number(size.precio),
       stock: size.stock,
