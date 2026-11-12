@@ -15,6 +15,7 @@
 **/.turbo/
 **/.cache/
 *.tsbuildinfo
+*/.tsconfig.build.tsbuildinfo
 
 # Local environment files; keep example templates
 .env
@@ -29,3 +30,5 @@ pnpm-debug.log*
 *.log
 .DS_Store
 Thumbs.db
+
+*.tsconfig.build.tsbuildinfo
