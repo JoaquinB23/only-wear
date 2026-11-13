@@ -4,8 +4,10 @@ import { NestFactory } from '@nestjs/core';
 import { json, static as expressStatic, urlencoded } from 'express';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
+import { validateEnvironment } from './config/environment';
 
 async function bootstrap() {
+  validateEnvironment();
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   app.use(json({ limit: '3mb' }));
   app.use(urlencoded({ extended: true, limit: '3mb' }));

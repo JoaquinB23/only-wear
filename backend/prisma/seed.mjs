@@ -15,11 +15,17 @@ if (!connectionString) {
 }
 
 const email = (process.env.ADMIN_EMAIL ?? 'admin@onlywear.local').trim().toLowerCase();
-const password = process.env.ADMIN_PASSWORD ?? 'admin12345';
+const password = process.env.ADMIN_PASSWORD ?? '';
 const nombre = process.env.ADMIN_NOMBRE ?? 'Administrador Only Wear';
 
-if (password.length < 8) {
-  console.error('ADMIN_PASSWORD debe tener al menos 8 caracteres.');
+if (
+  password.length < 12 ||
+  password.toUpperCase().startsWith('CAMBIAR_') ||
+  password === 'admin12345'
+) {
+  console.error(
+    'ADMIN_PASSWORD debe ser un valor propio de al menos 12 caracteres, no el placeholder del ejemplo.',
+  );
   process.exit(1);
 }
 

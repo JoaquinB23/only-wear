@@ -133,7 +133,7 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `POSTGRES_PASSWORD` | Contraseña de PostgreSQL en Docker Compose. |
 | `POSTGRES_DB` | Nombre de la base de datos en Docker Compose. |
 | `DATABASE_URL` | URL de conexión de Prisma a PostgreSQL. Compose la configura para el contenedor del backend; para una ejecución local del backend debe definirse en `backend/.env`. |
-| `JWT_SECRET` | Secreto usado para firmar y verificar tokens JWT. |
+| `JWT_SECRET` | Secreto usado para firmar y verificar tokens JWT. En producción es obligatorio, debe tener al menos 32 caracteres y no puede ser el placeholder. |
 | `NEXT_PUBLIC_API_URL` | URL base de la API para el frontend. Compose usa `http://localhost:3001`. |
 | `CORS_ORIGINS` | Lista de orígenes permitidos por CORS, separados por coma. Por defecto `http://localhost:3002,http://127.0.0.1:3002`. |
 | `ZONA_COBERTURA_FILE` | Ruta opcional al JSON de zona de cobertura. Compose usa `/shared/zona-cobertura.json`; en local se resuelve `shared/zona-cobertura.json` desde `backend/`. |
@@ -144,10 +144,10 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `API_PUBLIC_URL` | URL pública del backend para que Mercado Pago envíe el webhook (`/payments/webhook`). Si falta, no se registra `notification_url` y queda la sincronización manual. |
 | `CLOUDINARY_URL` | Credencial de Cloudinary (`cloudinary://api_key:api_secret@cloud_name`). Si falta, las imágenes se guardan en `backend/uploads`. |
 | `ADMIN_EMAIL` | Email del administrador que crea `npm run db:seed`. |
-| `ADMIN_PASSWORD` | Contraseña del administrador si el seed crea el usuario (mínimo 8 caracteres). |
+| `ADMIN_PASSWORD` | Contraseña propia del administrador para `npm run db:seed` (mínimo 12 caracteres; no se acepta el placeholder). |
 | `ADMIN_NOMBRE` | Nombre visible del administrador creado por el seed. |
 
-El archivo `.env.example` contiene valores para desarrollo local. No guardes credenciales reales en el repositorio.
+El archivo `.env.example` contiene placeholders que hay que reemplazar antes de ejecutar el seed. Generá un secreto con `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"` y usá la salida como `JWT_SECRET`. En producción, el backend se niega a arrancar si el secreto falta, es el placeholder o tiene menos de 32 caracteres. No guardes credenciales reales en el repositorio.
 
 ## Crear un administrador de prueba
 
@@ -161,7 +161,7 @@ npm run db:seed
 - Si el email no existe, crea el usuario con rol `ADMINISTRADOR` y la contraseña indicada.
 - Si el email ya existe, solo lo promueve a `ADMINISTRADOR` y conserva su contraseña original.
 - El seed también crea los precios de personalización por defecto (S, M, L, XL, XXL) sin pisar los valores que ya haya cambiado el administrador.
-- Los valores por defecto de desarrollo son `admin@onlywear.local` / `admin12345`.
+- `ADMIN_PASSWORD` debe ser una contraseña propia de al menos 12 caracteres; el seed rechaza placeholders y contraseñas de ejemplo.
 
 Después podés iniciar sesión en <http://localhost:3002/login> y entrar al panel en `/admin`. Un usuario `CLIENTE` que intente abrir `/admin` es redirigido al login con un mensaje de permisos.
 
