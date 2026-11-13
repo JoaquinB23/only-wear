@@ -107,10 +107,11 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
    ```powershell
    Set-Location backend
    npm install
-   npx prisma generate
    npx prisma migrate deploy
    npm run start:dev
    ```
+
+   `npm run build` genera automáticamente el cliente Prisma antes de compilar. `npx prisma generate` también se puede ejecutar sin `DATABASE_URL`; los comandos que conectan o migran la base sí requieren esa variable.
 
    `prisma migrate deploy` aplica las migraciones versionadas de `backend/prisma/migrations` sin pedir confirmación. Es el comando que hay que usar también al desplegar en cualquier entorno. Para crear una migración nueva durante el desarrollo se usa `npx prisma migrate dev --name <nombre>` y después `npx prisma generate`.
 
