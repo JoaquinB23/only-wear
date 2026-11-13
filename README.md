@@ -165,6 +165,16 @@ npm run db:seed
 
 Después podés iniciar sesión en <http://localhost:3002/login> y entrar al panel en `/admin`. Un usuario `CLIENTE` que intente abrir `/admin` es redirigido al login con un mensaje de permisos.
 
+### Cargar catálogo de demostración
+
+Con PostgreSQL levantado y las migraciones aplicadas, desde `backend/`:
+
+```powershell
+npm run db:seed:demo
+```
+
+El comando agrega tres productos ficticios (`Remera Vintage`, `Remera Verde` y `Remera Negra`), con imágenes locales del frontend y talles S a XXL. Los precios de ejemplo son $12.000 para S/M, $12.500 para L y $13.000 para XL/XXL; el stock es 10 por talle, salvo XXL de Remera Negra, que queda en 0. Cada producto tiene una descripción que indica que debe reemplazarse desde el panel. Si un producto con ese nombre ya existe, no se modifica ni se duplica. Estos datos son exclusivamente DEMO y el comando se niega a correr en producción.
+
 ## API REST
 
 La API corre por defecto en el puerto `3001`. No hay Swagger UI montada; los controladores usan decoradores de `@nestjs/swagger` para una futura publicación.
@@ -286,6 +296,7 @@ Los comandos del backend se ejecutan desde `backend/`; los del frontend, desde `
 | Backend | `npm run start:dev` | Inicia NestJS en modo desarrollo con recarga. |
 | Backend | `npm run build` | Compila la API. |
 | Backend | `npm run db:seed` | Crea o promueve el administrador y carga los precios por defecto del personalizador. |
+| Backend | `npm run db:seed:demo` | Carga productos de demostración si todavía no existen; no se puede ejecutar en producción. |
 | Backend | `npm run cleanup:validation` | Borra datos de validación (`valida-*`, `escalada-*`, `fase1-*`). Acepta `-- --dry-run`; pide confirmación y se niega con `NODE_ENV=production`. |
 | Backend | `npm run perf:catalog` | Mide `GET /catalog` para HU1. Acepta `-- --runs 20 --warmup 3 --json`. |
 | Backend | `npm test` | Ejecuta las pruebas unitarias con Jest. |
