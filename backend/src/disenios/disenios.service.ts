@@ -64,12 +64,35 @@ export class DiseniosService {
 
   private validarImagenUrl(imagenUrl: string): string {
     const value = imagenUrl.trim();
-    const esRemota = /^https?:\/\//i.test(value);
-    const esLocal = value.startsWith('/uploads/');
+    const esLocal =
+      /^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:png|jpg|webp)$/i.test(
+        value,
+      );
+    const cloudinaryConfig = process.env.CLOUDINARY_URL;
+    const cloudinaryConfigUrl =
+      cloudinaryConfig && URL.canParse(cloudinaryConfig)
+        ? new URL(cloudinaryConfig)
+        : null;
+    const cloudName =
+      cloudinaryConfigUrl?.protocol === 'cloudinary:'
+        ? cloudinaryConfigUrl.hostname
+        : '';
+    const cloudinaryUrl = URL.canParse(value) ? new URL(value) : null;
+    const esCloudinary =
+      cloudName !== '' &&
+      cloudinaryUrl?.protocol === 'https:' &&
+      cloudinaryUrl.host === 'res.cloudinary.com' &&
+      cloudinaryUrl.username === '' &&
+      cloudinaryUrl.password === '' &&
+      cloudinaryUrl.search === '' &&
+      cloudinaryUrl.hash === '' &&
+      cloudinaryUrl.pathname.startsWith(
+        `/${cloudName}/image/upload/`,
+      );
 
-    if (!esRemota && !esLocal) {
+    if (!esLocal && !esCloudinary) {
       throw new BadRequestException(
-        'La imagen debe ser una URL http(s) o una ruta /uploads/...',
+        'La imagen debe ser una ruta /uploads/<uuid>.<ext> o una URL del Cloudinary configurado.',
       );
     }
 

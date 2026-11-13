@@ -18,7 +18,7 @@ import {
 import { formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
-import { apiService } from "@/services/api";
+import { apiService, getPublicImageUrl } from "@/services/api";
 import type { EstadoPedido, Pedido } from "@/types";
 
 const statusLabels: Record<EstadoPedido, string> = {
@@ -212,7 +212,7 @@ export default function MisPedidosPage() {
                         {item.tipo === "PERSONALIZADO" && item.disenioPersonalizado && (
                           <div className="ow-order-design">
                             <img
-                              src={item.disenioPersonalizado.imagenUrl}
+                              src={getPublicImageUrl(item.disenioPersonalizado.imagenUrl)}
                               alt="Tu diseño personalizado"
                             />
                             <div>

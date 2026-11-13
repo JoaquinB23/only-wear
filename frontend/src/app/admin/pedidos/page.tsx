@@ -5,7 +5,7 @@ import { ArrowRight, Check, Clock3, LoaderCircle, PackageCheck, Truck, X } from 
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
-import { apiService } from "@/services/api";
+import { apiService, getPublicImageUrl } from "@/services/api";
 import type { EstadoPedido, Pedido } from "@/types";
 
 const statuses: Array<EstadoPedido | "TODOS"> = [
@@ -213,7 +213,7 @@ export default function AdminOrdersPage() {
                         {item.tipo === "PERSONALIZADO" && item.disenioPersonalizado && (
                           <div className="ow-order-design">
                             <img
-                              src={item.disenioPersonalizado.imagenUrl}
+                              src={getPublicImageUrl(item.disenioPersonalizado.imagenUrl)}
                               alt="Diseño personalizado"
                             />
                             <div>

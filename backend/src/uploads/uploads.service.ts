@@ -11,6 +11,22 @@ const MIME_EXTENSION: Record<string, string> = {
   'image/webp': 'webp',
 };
 
+const IMAGE_SIGNATURES: Record<string, (buffer: Buffer) => boolean> = {
+  'image/png': (buffer) =>
+    buffer.subarray(0, 8).equals(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    ),
+  'image/jpeg': (buffer) =>
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff,
+  'image/webp': (buffer) =>
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP',
+};
+
 export interface ArchivoSubido {
   buffer: Buffer;
   mimetype: string;
@@ -34,6 +50,12 @@ export class UploadsService {
 
     if (!MIME_EXTENSION[file.mimetype]) {
       throw new BadRequestException('La imagen debe ser PNG, JPG o WebP.');
+    }
+
+    if (!IMAGE_SIGNATURES[file.mimetype](file.buffer)) {
+      throw new BadRequestException(
+        'El contenido del archivo no coincide con el formato de imagen declarado.',
+      );
     }
 
     if (file.size > MAX_UPLOAD_BYTES) {

@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { apiService, getToken } from "@/services/api";
+import { apiService, getDesignImageUrl, getToken } from "@/services/api";
 import {
   DESIGN_SCALE_STEP,
   MAX_DESIGN_SCALE,
@@ -288,7 +288,7 @@ export default function PersonalizadorPage() {
       const uploaded = await apiService.uploadImagen(designFile);
       // 2) El servidor crea el diseño y fija el precio vigente del talle.
       const created = await apiService.createDisenio({
-        imagenUrl: uploaded.url,
+        imagenUrl: getDesignImageUrl(uploaded),
         posicionX: position.x,
         posicionY: position.y,
         escala: scale,

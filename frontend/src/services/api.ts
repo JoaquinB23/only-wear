@@ -26,6 +26,18 @@ import type {
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 const TOKEN_KEY = "onlywear_token";
 
+export function getDesignImageUrl(upload: UploadResponse): string {
+  return upload.provider === "local"
+    ? new URL(upload.url, API_BASE_URL).pathname
+    : upload.url;
+}
+
+export function getPublicImageUrl(imageUrl: string): string {
+  return imageUrl.startsWith("/uploads/")
+    ? `${API_BASE_URL}${imageUrl}`
+    : imageUrl;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly payload: unknown;

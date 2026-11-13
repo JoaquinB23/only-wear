@@ -28,7 +28,7 @@ describe('DiseniosService', () => {
   };
 
   const dto = {
-    imagenUrl: 'http://localhost:3001/uploads/disenio.png',
+    imagenUrl: '/uploads/550e8400-e29b-41d4-a716-446655440000.png',
     posicionX: 50,
     posicionY: 44,
     escala: 1,
@@ -37,8 +37,17 @@ describe('DiseniosService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    delete process.env.CLOUDINARY_URL;
     service = new DiseniosService(prisma as unknown as PrismaService);
   });
+
+  afterAll(() => {
+    if (envOriginal.cloudinary === undefined)
+      delete process.env.CLOUDINARY_URL;
+    else process.env.CLOUDINARY_URL = envOriginal.cloudinary;
+  });
+
+  const envOriginal = { cloudinary: process.env.CLOUDINARY_URL };
 
   it('creates a design with the server-side price for the size', async () => {
     prisma.precioPersonalizado.findUnique.mockResolvedValue({
@@ -74,11 +83,42 @@ describe('DiseniosService', () => {
     expect(prisma.disenioPersonalizado.create).not.toHaveBeenCalled();
   });
 
-  it('rejects an image that is neither http(s) nor /uploads', async () => {
+  it.each([
+    'https://example.com/image.png',
+    '/uploads/disenio.png',
+    'javascript:alert(1)',
+  ])('rejects an image URL outside the allowed origins: %s', async (imagenUrl) => {
     await expect(
-      service.create('usuario-1', { ...dto, imagenUrl: 'javascript:alert(1)' }),
+      service.create('usuario-1', { ...dto, imagenUrl }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.precioPersonalizado.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('accepts a URL from the configured Cloudinary account', async () => {
+    process.env.CLOUDINARY_URL = 'cloudinary://key:secret@demo';
+    prisma.precioPersonalizado.findUnique.mockResolvedValue({
+      talle: Talle.M,
+      precio: 24900,
+    });
+    prisma.disenioPersonalizado.create.mockResolvedValue({ id: 'disenio-1' });
+
+    await expect(
+      service.create('usuario-1', {
+        ...dto,
+        imagenUrl: 'https://res.cloudinary.com/demo/image/upload/v123/disenio.png',
+      }),
+    ).resolves.toMatchObject({ id: 'disenio-1' });
+  });
+
+  it('rejects a Cloudinary URL when it belongs to another account', async () => {
+    process.env.CLOUDINARY_URL = 'cloudinary://key:secret@demo';
+    await expect(
+      service.create('usuario-1', {
+        ...dto,
+        imagenUrl:
+          'https://res.cloudinary.com/other/image/upload/v123/disenio.png',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('lets the owner read the design', async () => {

@@ -217,7 +217,7 @@ Las rutas `GET /catalog/admin`, `GET /catalog/admin/:id` y todas las de escritur
 | `POST` | `/disenios` | Requiere JWT. Crea un diseño con `imagenUrl`, `posicionX`, `posicionY`, `escala` y `talle`. El precio sale de `PrecioPersonalizado`. |
 | `GET` | `/disenios/:id` | Requiere JWT. Devuelve el diseño si pertenece al usuario o si quien consulta es administrador. |
 
-Las posiciones se expresan en porcentaje (0 a 100) y la escala entre `0.5` y `1.5` (50 % a 150 %). La imagen debe ser una URL `http(s)` o una ruta `/uploads/...`.
+Las posiciones se expresan en porcentaje (0 a 100) y la escala entre `0.5` y `1.5` (50 % a 150 %). `POST /disenios` acepta una ruta local `/uploads/<uuid>.<ext>` o una URL HTTPS del cloud name configurado en `CLOUDINARY_URL`. Las cargas verifican la firma real del archivo además del MIME declarado.
 
 ### Pedidos
 
