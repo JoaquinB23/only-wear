@@ -178,7 +178,7 @@ El comando agrega tres productos ficticios (`Remera Vintage`, `Remera Verde` y `
 
 ## API REST
 
-La API corre por defecto en el puerto `3001`. No hay Swagger UI montada; los controladores usan decoradores de `@nestjs/swagger` para una futura publicación.
+La API corre por defecto en el puerto `3001`. En entornos distintos de producción, la documentación interactiva Swagger UI está disponible en <http://localhost:3001/api> e incluye autenticación Bearer. En producción no se monta.
 
 ### General y autenticación
 
