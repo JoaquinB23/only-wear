@@ -71,10 +71,15 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 - Las mediciones de `docs/rendimiento.md` son de desarrollo, no de producción.
 
 ## Estado actual
-**Fecha:** 11/11/2026. **Rama:** `integracion/front-propio`. **PR #7** abierto hacia `main` (sin merge).
-- Fase 1: núcleo funcional (auth, catálogo, personalizador, diseños, uploads, checkout, pedidos, pagos con mocks, admin y migraciones).
-- Fase 2: completa y pusheada. Carrito persistente, escala 50 %–150 %, home/catálogo con datos reales, Docker del frontend, rendimiento HU1/HU3 y limpieza documentada. Commits `f2e8218`, `6ad9967`, `6701203`.
-- Fase 3a: esta base de conocimiento (skills + `AGENTS.md`), en curso.
-- Pendiente: ejecución real de la limpieza, pruebas contra MP/Cloudinary reales y la fase de pulido/entrega.
+**Fecha:** 12/11/2026. **Rama:** `main`. **HEAD:** `413319e`.
+- Endurecimiento de secretos de producción y seed de administrador: commit `0736d57`.
+- Seed `db:seed:demo` idempotente: tres productos ficticios con imágenes locales, talles S–XXL, precios de ejemplo $12.000/$12.500/$13.000 y stock 10, salvo XXL de Remera Negra (0). No se tocó ningún producto existente. Commit `ea403fe`.
+- `prisma generate` no requiere `DATABASE_URL`; `npm run build` lo ejecuta antes de compilar. `npm ci` y build se verificaron en un clon limpio sin `DATABASE_URL`. Commit `94a16ef`.
+- Swagger UI disponible en `/api` fuera de producción, con autenticación Bearer. Commit `353ff81`.
+- Cargas verifican firma PNG/JPEG/WebP y `POST /disenios` restringe rutas locales y el cloud name configurado. Commit `a79cb09`.
+- `npm audit fix` sin `--force`: `npm audit --omit=dev` quedó en 0 vulnerabilidades; la auditoría completa mantiene 25 vulnerabilidades de desarrollo (6 low, 17 moderate, 2 high) en `deepmerge`/`glob`/`minimatch` vía Jest y `tmp`/`undici` vía `@nestjs/mau`. Commit `413319e`.
+- Validación final de código: backend build/lint OK y 118/118 tests; frontend build/lint OK y 25/25 tests.
+- Pendiente: ejecutar el seed DEMO contra una base local autorizada y probar Swagger con la API levantada; Docker no estaba activo, faltan requests HTTP por rol, recorrido de efectivo, pruebas dinámicas de IDOR/traversal/concurrencia y verificación de despliegue/HTTPS.
+- Persisten pendientes externos de Mercado Pago y Cloudinary reales, faltan el Plan de Trabajo y el documento fuente de requerimientos, y no se pudo correr Codacy MCP porque no hay herramientas Codacy disponibles.
 
 **Regla:** al terminar cada fase, actualizá esta sección con la fecha, lo hecho, los commits y lo que queda.
