@@ -279,7 +279,9 @@ Los detalles de estados, errores y casos no cubiertos están en `docs/PEDIDOS-Y-
 
 ## Dependencias y `npm audit`
 
-El 11/11/2026, `npm audit` reportó 6 vulnerabilidades moderadas en el frontend (`@typescript-eslint/*` y `minimatch`) y 36 en el backend (6 low, 20 moderate, 9 high, 1 critical). No se ejecutó `npm audit fix --force`: propone cambios mayores que pueden romper la app. En el frontend se subió Vitest a 5.1.0 y `@types/node` a 24, lo que eliminó dos vulnerabilidades críticas de desarrollo que había introducido Vitest 3. La deuda restante queda en `docs/PENDIENTES.md` para evaluarla con el equipo.
+El 12/11/2026, `npm audit --omit=dev` encontró 9 vulnerabilidades en dependencias de producción del backend. Se ejecutó `npm audit fix` sin `--force`; después, la auditoría de producción quedó en 0 vulnerabilidades.
+
+La auditoría completa del backend todavía reporta 25 vulnerabilidades, todas en dependencias de desarrollo: 6 low, 17 moderate y 2 high. `deepmerge`, `glob` y `minimatch` llegan por la cadena de Jest 30/`ts-jest`; npm solo ofrece corregirlos con `--force`, que bajaría Jest a 25.1.0. `tmp` y `undici` llegan por `@nestjs/mau` → `inquirer`; npm propone bajar `@nestjs/mau` a 0.0.6 con `--force`. No se aplicaron esos downgrades porque cambian versiones mayores y pueden romper las herramientas de desarrollo.
 
 ## Documentación
 
