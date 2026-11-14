@@ -277,10 +277,35 @@ async function main() {
     );
   }
 
+  // Desde a79cb09, /disenios solo acepta imágenes subidas por /uploads (o del
+  // Cloudinary configurado), así que el diseño de prueba usa un upload real.
+  const designUploadForm = new FormData();
+  designUploadForm.append(
+    "file",
+    new Blob(
+      [
+        Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p2sAAAAASUVORK5CYII=",
+          "base64",
+        ),
+      ],
+      { type: "image/png" },
+    ),
+    "smoke-disenio.png",
+  );
+  const designUploadResponse = await request("POST", "/uploads", {
+    token: clientA.token,
+    form: designUploadForm,
+  });
+  const designImageUrl = designUploadResponse.body?.url;
+  if (designUploadResponse.status !== 201 || !designImageUrl) {
+    throw new Error(`No se pudo subir la imagen del diseño de prueba: HTTP ${designUploadResponse.status}`);
+  }
+
   const designResponse = await request("POST", "/disenios", {
     token: clientA.token,
     body: {
-      imagenUrl: "https://example.invalid/smoke.png",
+      imagenUrl: designImageUrl,
       posicionX: 50,
       posicionY: 50,
       escala: 1,
@@ -327,7 +352,7 @@ async function main() {
       body: { pedidoId: paymentOrder.id },
     },
     { method: "GET", route: "/payments/sync", path: "/payments/sync?paymentId=smoke-no-mp", kind: "jwt", expectedByActor: { "CLIENTE": [503], "ADMINISTRADOR": [503] } },
-    { method: "POST", route: "/disenios", path: "/disenios", kind: "jwt", expected: [201], body: { imagenUrl: "https://example.invalid/matrix.png", posicionX: 50, posicionY: 50, escala: 1, talle: "S" } },
+    { method: "POST", route: "/disenios", path: "/disenios", kind: "jwt", expected: [201], body: { imagenUrl: designImageUrl, posicionX: 50, posicionY: 50, escala: 1, talle: "S" } },
     { method: "GET", route: "/disenios/:id", path: `/disenios/${designA.id}`, kind: "jwt", expected: [200] },
     { method: "POST", route: "/uploads", path: "/uploads", kind: "jwt", expected: [201], upload: true },
     { method: "PATCH", route: "/personalizador/precios/:talle", path: "/personalizador/precios/S", kind: "admin", expected: [200], body: { precio: 24900 } },
@@ -530,7 +555,11 @@ async function main() {
   });
   record("Localidad fuera de zona", "POST", "/checkout", "CLIENTE A", 400, outOfZone);
 
-  const insufficientStock = await createCheckout(clientA.token, concurrencySize.id);
+  // El talle de concurrencia tiene stock 1: pedir 2 unidades debe rechazarse sin
+  // consumir la unidad que usa la prueba de checkouts concurrentes.
+  const insufficientStock = await createCheckout(clientA.token, concurrencySize.id, {
+    extra: { cantidad: 2 },
+  });
   record(
     "Checkout con stock insuficiente",
     "POST",

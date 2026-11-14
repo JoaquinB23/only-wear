@@ -22,7 +22,7 @@ Only Wear es una tienda web de remeras de catálogo y personalizadas. Monorepo c
 - **No borrar datos, archivos, ramas ni usuarios sin listarlos primero y esperar mi OK.**
 - No commitear `.env`, tokens, contraseñas ni credenciales reales. Solo `.env.example` con placeholders.
 - No inventar funcionalidades, alcance v1, HU, RF/RNF ni criterios de aceptación.
-- No inventar el contenido de documentos que no están en el repo: el Plan de Trabajo y el documento de requerimientos están ausentes.
+- No inventar el contenido de documentos que no están en el repo: el documento de requerimientos está ausente. El Plan de Trabajo está transcripto en `docs/PLAN-DE-TRABAJO.md`.
 - No afirmar que algo funciona sin haber corrido el build, los tests o el recorrido correspondiente.
 - Mantener el español rioplatense en textos de UI, mensajes de error y documentación.
 - Ante una decisión de negocio (zona de cobertura, precios, contenido del dueño), preguntar; no decidir por iniciativa propia.

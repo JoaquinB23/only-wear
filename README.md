@@ -81,6 +81,20 @@ docker compose down
 
 La base de datos conserva sus datos en el volumen `postgres_data`. Para inspeccionarla con pgAdmin, iniciá también el perfil opcional `tools` con `docker compose --profile tools up --build`; estará disponible en <http://localhost:5050>. Las credenciales configuradas para ese entorno local son `admin@onlywear.local` / `admin`.
 
+### Problemas frecuentes
+
+- **El backend se reinicia en bucle con `Error: P3005` (“The database schema is not empty”).** El volumen `postgres_data` se creó con una versión vieja del proyecto que usaba `prisma db push` y no tiene historial de migraciones. Para no perder lo que haya en esa base, creá una base nueva en el mismo contenedor y apuntá el `.env` a ella:
+
+  ```powershell
+  docker compose exec postgres psql -U onlywear -d onlywear -c "CREATE DATABASE onlywear_main;"
+  # En .env: POSTGRES_DB=onlywear_main
+  docker compose up -d backend
+  ```
+
+  Después cargá el administrador y el catálogo de demostración (ver más abajo). Borrar el volumen también lo resuelve, pero elimina todos los datos locales.
+- **`frontend/package.json` aparece modificado después de levantar Compose.** El compose monta `./frontend` sobre una imagen de producción sin dependencias de desarrollo; al arrancar, Next.js instala TypeScript por su cuenta y fija versiones en `package.json` y `package-lock.json`. No commitees esos cambios: descartalos con `git checkout -- frontend/package.json frontend/package-lock.json`.
+- **`npm run db:seed` falla dentro del contenedor con `Cannot find module`.** El contenedor todavía está ejecutando `npm ci` (por ejemplo, después de un reinicio). Esperá a que el log del backend muestre `Nest application successfully started` y volvé a correrlo.
+
 ## Ejecutar los servicios sin contenedores
 
 Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend con Node.js. Los siguientes comandos están pensados para PowerShell desde la raíz del repositorio.
