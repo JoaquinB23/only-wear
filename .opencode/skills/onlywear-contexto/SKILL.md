@@ -71,7 +71,7 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 - Las mediciones de `docs/rendimiento.md` son de desarrollo, no de producción.
 
 ## Estado actual
-**Fecha:** 12/11/2026. **Rama:** `main`. **HEAD:** `413319e`.
+**Fecha:** 12/11/2026. **Rama:** `main`. **HEAD:** `ec1e844`.
 - Endurecimiento de secretos de producción y seed de administrador: commit `0736d57`.
 - Seed `db:seed:demo` idempotente: tres productos ficticios con imágenes locales, talles S–XXL, precios de ejemplo $12.000/$12.500/$13.000 y stock 10, salvo XXL de Remera Negra (0). No se tocó ningún producto existente. Commit `ea403fe`.
 - `prisma generate` no requiere `DATABASE_URL`; `npm run build` lo ejecuta antes de compilar. `npm ci` y build se verificaron en un clon limpio sin `DATABASE_URL`. Commit `94a16ef`.
@@ -81,5 +81,6 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 - Validación final de código: backend build/lint OK y 118/118 tests; frontend build/lint OK y 25/25 tests.
 - Pendiente: ejecutar el seed DEMO contra una base local autorizada y probar Swagger con la API levantada; Docker no estaba activo, faltan requests HTTP por rol, recorrido de efectivo, pruebas dinámicas de IDOR/traversal/concurrencia y verificación de despliegue/HTTPS.
 - Persisten pendientes externos de Mercado Pago y Cloudinary reales, faltan el Plan de Trabajo y el documento fuente de requerimientos, y no se pudo correr Codacy MCP porque no hay herramientas Codacy disponibles.
+- Auditoría 3 (`docs/auditoria-3.md`, 12/11/2026): clon limpio en `8241601` y `.env` copiado byte a byte; el build Docker llegó a completarse con puertos aislados, pero Docker Desktop dejó de responder antes de migrar o seedear. El runner `scripts/smoke.mjs` pasó `node --check`, pero se detuvo en `GET /` con timeout: ninguna prueba HTTP, IDOR, upload, flujo de efectivo ni concurrencia se verificó. Se amplió el runner para intentar también el uso de una imagen subida por otro cliente. Sin commit; pendiente repetir cuando el engine se mantenga disponible y revisar la falta de asociación propietario-imagen.
 
 **Regla:** al terminar cada fase, actualizá esta sección con la fecha, lo hecho, los commits y lo que queda.

@@ -277,10 +277,35 @@ async function main() {
     );
   }
 
+  const designImage = new FormData();
+  designImage.append(
+    "file",
+    new Blob(
+      [
+        Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p2sAAAAASUVORK5CYII=",
+          "base64",
+        ),
+      ],
+      { type: "image/png" },
+    ),
+    "design.png",
+  );
+  const uploadedDesignImage = await request("POST", "/uploads", {
+    token: clientA.token,
+    form: designImage,
+  });
+  if (uploadedDesignImage.status !== 201 || !uploadedDesignImage.body?.url) {
+    throw new Error(
+      `No se pudo subir imagen para el diseño: HTTP ${uploadedDesignImage.status}`,
+    );
+  }
+  const designImagePath = new URL(uploadedDesignImage.body.url).pathname;
+
   const designResponse = await request("POST", "/disenios", {
     token: clientA.token,
     body: {
-      imagenUrl: "https://example.invalid/smoke.png",
+      imagenUrl: designImagePath,
       posicionX: 50,
       posicionY: 50,
       escala: 1,
@@ -327,7 +352,7 @@ async function main() {
       body: { pedidoId: paymentOrder.id },
     },
     { method: "GET", route: "/payments/sync", path: "/payments/sync?paymentId=smoke-no-mp", kind: "jwt", expectedByActor: { "CLIENTE": [503], "ADMINISTRADOR": [503] } },
-    { method: "POST", route: "/disenios", path: "/disenios", kind: "jwt", expected: [201], body: { imagenUrl: "https://example.invalid/matrix.png", posicionX: 50, posicionY: 50, escala: 1, talle: "S" } },
+    { method: "POST", route: "/disenios", path: "/disenios", kind: "jwt", expected: [201], body: { imagenUrl: designImagePath, posicionX: 50, posicionY: 50, escala: 1, talle: "S" } },
     { method: "GET", route: "/disenios/:id", path: `/disenios/${designA.id}`, kind: "jwt", expected: [200] },
     { method: "POST", route: "/uploads", path: "/uploads", kind: "jwt", expected: [201], upload: true },
     { method: "PATCH", route: "/personalizador/precios/:talle", path: "/personalizador/precios/S", kind: "admin", expected: [200], body: { precio: 24900 } },
@@ -408,6 +433,66 @@ async function main() {
 
   const forbiddenDesign = await request("GET", `/disenios/${designA.id}`, { token: clientB.token });
   record("IDOR leer diseño A como B", "GET", `/disenios/${designA.id}`, "CLIENTE B", 403, forbiddenDesign);
+
+  const foreignImageRead = await request("GET", designImagePath, {
+    token: clientB.token,
+  });
+  record(
+    "IDOR leer imagen subida por A como B",
+    "GET",
+    designImagePath,
+    "CLIENTE B",
+    (response) => response.status === 403 || response.status === 404,
+    foreignImageRead,
+  );
+
+  const foreignImageDesignResponse = await request("POST", "/disenios", {
+    token: clientB.token,
+    body: {
+      imagenUrl: designImagePath,
+      posicionX: 50,
+      posicionY: 50,
+      escala: 1,
+      talle: "S",
+    },
+  });
+  record(
+    "IDOR usar imagen de A al crear diseño de B",
+    "POST",
+    "/disenios",
+    "CLIENTE B",
+    (response) => [400, 403, 404].includes(response.status),
+    foreignImageDesignResponse,
+  );
+  const foreignImageDesign =
+    foreignImageDesignResponse.status === 201
+      ? foreignImageDesignResponse.body
+      : undefined;
+  if (foreignImageDesign?.id) {
+    const foreignImageCheckout = await request("POST", "/checkout", {
+      token: clientB.token,
+      body: {
+        items: [
+          {
+            tipo: "PERSONALIZADO",
+            disenioPersonalizadoId: foreignImageDesign.id,
+            cantidad: 1,
+          },
+        ],
+        metodoPago: "EFECTIVO",
+        tipoEntrega: "ENCUENTRO_LOCAL",
+        localidad: "Resistencia",
+      },
+    });
+    record(
+      "IDOR comprar diseño de B basado en imagen de A",
+      "POST",
+      "/checkout",
+      "CLIENTE B",
+      (response) => [400, 403, 404].includes(response.status),
+      foreignImageCheckout,
+    );
+  }
 
   const useForeignDesign = await request("POST", "/checkout", {
     token: clientB.token,
@@ -657,6 +742,7 @@ async function main() {
       ownerBOrder: ownerBOrder.id,
       paymentOrder: paymentOrder.id,
       design: designA.id,
+      foreignImageDesign: foreignImageDesign?.id,
       concurrencyProduct: concurrencyProduct.id,
       cancellationRaceOrder: cancellationRaceOrder.id,
     },
