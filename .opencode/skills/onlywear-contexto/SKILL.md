@@ -77,6 +77,8 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 
 Verificación posterior en la PC nueva (21/11): npm ci completado en raíz, backend y frontend. Docker Engine 29.9.3 accesible, sin contenedores activos. Prisma Client generado, build y lint aprobados en ambos paquetes, Jest 118/118 y Vitest 25/25. El postinstall opcional prisma skills sync informó comando desconocido. El lint del frontend conserva avisos por imágenes. Pendientes tras configurar el .env: arranque de Compose, migraciones, seeds y compra de prueba. Entrega confirmada para el 30/11/2026.
 
+Verificación de arranque del 21/11 tras incorporar el entorno local: Docker Compose construyó las imágenes, PostgreSQL quedó saludable, Prisma confirmó las cinco migraciones al día y las rutas raíz de API y tienda respondieron HTTP 200. El frontend de Compose requiere NODE_ENV=development para instalar las dependencias de next dev. Pendientes de verificación: seeds, compra mixta y pagos sandbox. Documentación incorporada en b90e360.
+
 ### Antecedente del 12/11
 **Fecha:** 12/11/2026. **Rama:** `main`. **HEAD:** `ec1e844`.
 - Endurecimiento de secretos de producción y seed de administrador: commit `0736d57`.
