@@ -71,6 +71,13 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 - Las mediciones de `docs/rendimiento.md` son de desarrollo, no de producción.
 
 ## Estado actual
+**21/11/2026 · codex/documentacion-entrega.** Se incorporaron plan, requerimientos, propuesta, idea inicial y diseño con MER, diccionario y diez wireframes. El índice de docs y la auditoría 4 identifican el material histórico y los pendientes hasta el 30/11. Commit de fase: docs(entrega): incorporar fuentes y actualizar auditoría final.
+
+**21/11/2026 · main en ab8ac4d.** Auditoría documental de entrega en docs/auditoria-4.md contra docs/CONTEXTO-PROYECTO.MD. Sin commit de esta fase. Sintaxis del runner comprobada; Docker sin engine disponible. Pendientes prioritarios: reproducir instalación y compra mixta, probar MP sandbox por HTTPS, resolver diferencias de cantidad/filtro/401 y reunir documentación académica y fuentes aprobadas.
+
+Verificación posterior en la PC nueva (21/11): npm ci completado en raíz, backend y frontend. Docker Engine 29.9.3 accesible, sin contenedores activos. Prisma Client generado, build y lint aprobados en ambos paquetes, Jest 118/118 y Vitest 25/25. El postinstall opcional prisma skills sync informó comando desconocido. El lint del frontend conserva avisos por imágenes. Pendientes tras configurar el .env: arranque de Compose, migraciones, seeds y compra de prueba. Entrega confirmada para el 30/11/2026.
+
+### Antecedente del 12/11
 **Fecha:** 12/11/2026. **Rama:** `main`. **HEAD:** `ec1e844`.
 - Endurecimiento de secretos de producción y seed de administrador: commit `0736d57`.
 - Seed `db:seed:demo` idempotente: tres productos ficticios con imágenes locales, talles S–XXL, precios de ejemplo $12.000/$12.500/$13.000 y stock 10, salvo XXL de Remera Negra (0). No se tocó ningún producto existente. Commit `ea403fe`.
