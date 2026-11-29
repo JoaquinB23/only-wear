@@ -6,16 +6,16 @@ description: Usar antes de tocar checkout, precios, entregas, estados de pedido 
 # Reglas de negocio de Only Wear
 
 ## Fuente de verdad
-El Plan de Trabajo y el documento de requerimientos **no están en el repositorio**. `docs/README.md` y `docs/PENDIENTES.md` lo advierten. Todo lo de esta skill sale del código y de `README.md`, `docs/PEDIDOS-Y-PAGOS.md` y `docs/rendimiento.md`. Si aparece un documento fuente, ese documento y el cliente mandan sobre esta skill. No inventes HU, RF, RNF ni criterios que no estén escritos.
+El plan y los requerimientos originales están enlazados en docs/README.md. El 21/11/2026 se acordó un único precio para la remera lisa personalizada.
 
 ## RN-01 · Precio por talle
 - Catálogo: cada `TalleProducto` tiene `precio` y `stock` propios (`backend/prisma/schema.prisma`).
-- Personalizado: `PrecioPersonalizado` tiene un precio por `Talle` (`S`, `M`, `L`, `XL`, `XXL`).
+- Personalizado: `PrecioPersonalizado` es la tabla histórica por `Talle` (`S`, `M`, `L`, `XL`, `XXL`).
 - **El servidor es la única fuente de verdad del precio.**
-  - `POST /disenios` lee `PrecioPersonalizado` y guarda un snapshot en `DisenioPersonalizado.precio`.
+  - `POST /disenios` lee `PrecioRemeraLisa` y guarda un snapshot en `DisenioPersonalizado.precio`.
   - `POST /checkout` vuelve a leer `PrecioPersonalizado` para los ítems `PERSONALIZADO` y `TalleProducto.precio` para los `CATALOGO`.
   - El cliente nunca envía el precio. No agregues un precio confiado desde el frontend.
-- Si un talle no tiene `PrecioPersonalizado`, el checkout y `POST /disenios` responden `400`.
+- Si falta el precio fijo de la remera lisa, el checkout y `POST /disenios` responden `400`.
 
 ## RN-02 · Efectivo
 El pago `EFECTIVO` solo se acepta con `tipoEntrega = ENCUENTRO_LOCAL` y localidad dentro de la zona de cobertura. Si no, el backend responde `400`.

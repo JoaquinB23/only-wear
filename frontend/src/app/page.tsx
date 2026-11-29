@@ -62,15 +62,14 @@ export default function HomePage() {
       <section className="ow-home-hero">
         <div className="ow-home-copy">
           <span className="ow-home-kicker">
-            <Sparkles size={14} /> DIGITAL APPAREL · RESISTENCIA, CHACO, ARGENTINA
+            <Sparkles size={14} /> RESISTENCIA, CHACO
           </span>
           <h1>
-            Tu estilo.<br />
-            <span>Sin límites.</span>
+            Tu diseño.<br />
+            <span>Tu remera.</span>
           </h1>
           <p>
-            Ropa para quienes no vienen a encajar.<br />
-            Diseñada para que seas, siempre, vos.
+            Subí tu estampa, elegí un color y probala sobre una remera lisa.
           </p>
           <div className="ow-home-actions">
             <Link href="/personalizador" className="ow-home-primary">
@@ -80,22 +79,14 @@ export default function HomePage() {
               Explorar colección <MoveUpRight size={16} />
             </Link>
           </div>
-          <div className="ow-home-proof">
-            <span />
-            <span>HECHO PARA VOS</span>
-            <span>·</span>
-            <span>HECHO PARA DURAR</span>
-          </div>
         </div>
         <HomeTshirtCarousel products={featured} />
-        <div className="ow-home-index">OW — 001</div>
       </section>
 
       <section className="ow-home-collection">
         <div className="ow-home-section-heading">
           <div>
-            <span className="ow-home-section-kicker">ENCONTRÁ TU PRÓXIMO FAVORITO</span>
-            <h2>La primera impresión.</h2>
+            <h2>Remeras destacadas</h2>
           </div>
           <Link href="/catalogo" className="ow-home-all-link">
             Ver toda la colección <ArrowRight size={15} />
@@ -169,14 +160,7 @@ export default function HomePage() {
         )}
       </section>
 
-      <section className="ow-home-signoff">
-        <img src="/images/only-wear-logo.png" alt="" />
-        <p>
-          No es solo lo que usás.<br />
-          <strong>Es cómo lo hacés tuyo.</strong>
-        </p>
-        <Link href="/catalogo">Encontrá tu estilo <ArrowRight size={16} /></Link>
-      </section>
+
     </div>
   );
 }

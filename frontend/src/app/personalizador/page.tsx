@@ -21,7 +21,7 @@ import {
   clampDesignScale,
 } from "@/lib/personalizer-scale";
 import { useCartStore } from "@/store/cart-store";
-import type { PrecioPersonalizado, Producto, Talle } from "@/types";
+import type { PrecioPersonalizado, Talle } from "@/types";
 
 const shirtTones = [
   { id: "chalk", label: "Tiza", color: "#f3f1e9" },
@@ -36,15 +36,7 @@ function getShirtTone(tone: ShirtTone) {
   return shirtTones.find((option) => option.id === tone) ?? shirtTones[0];
 }
 
-// Valores de referencia solo para mostrar la UI si la API no responde.
-// El precio que se cobra siempre lo calcula el servidor.
-const defaultPrices: PrecioPersonalizado[] = [
-  { talle: "S", precio: 24900, updatedAt: "" },
-  { talle: "M", precio: 24900, updatedAt: "" },
-  { talle: "L", precio: 25900, updatedAt: "" },
-  { talle: "XL", precio: 27900, updatedAt: "" },
-  { talle: "XXL", precio: 29900, updatedAt: "" },
-];
+const sizes: Talle[] = ["S", "M", "L", "XL", "XXL"];
 
 const currency = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -132,8 +124,6 @@ async function createCartPreview(
 }
 
 export default function PersonalizadorPage() {
-  const [products, setProducts] = useState<Producto[]>([]);
-  const [selectedProductId, setSelectedProductId] = useState("");
   const [precios, setPrecios] = useState<PrecioPersonalizado[]>([]);
   const [priceNotice, setPriceNotice] = useState("");
   const [selectedSize, setSelectedSize] = useState<Talle>("M");
@@ -159,49 +149,19 @@ export default function PersonalizadorPage() {
   useEffect(() => {
     let isCurrent = true;
 
-    async function loadProducts(): Promise<void> {
-      const [catalogResult, pricesResult] = await Promise.allSettled([
-        apiService.getProductos(),
-        apiService.getPreciosPersonalizador(),
-      ]);
-
+    apiService.getPreciosPersonalizador().then(data => {
       if (!isCurrent) return;
-
-      if (catalogResult.status === "fulfilled") {
-        const availableProducts = (Array.isArray(catalogResult.value)
-          ? catalogResult.value
-          : []
-        ).filter((product) => product.visible);
-
-        if (availableProducts.length > 0) {
-          setProducts(availableProducts);
-          setSelectedProductId(availableProducts[0]?.id ?? "");
-        }
-      }
-
-      if (
-        pricesResult.status === "fulfilled" &&
-        Array.isArray(pricesResult.value) &&
-        pricesResult.value.length > 0
-      ) {
-        setPrecios(pricesResult.value);
-        setPriceNotice("");
-      } else {
-        setPriceNotice(
-          "No pudimos cargar los precios del servidor. Mostramos valores de referencia; el precio final se valida al confirmar el pedido.",
-        );
-      }
-    }
-
-    void loadProducts();
+      setPrecios(data);
+      if (!data.length) setPriceNotice("El precio de la remera lisa todavía no está configurado.");
+    }).catch(() => {
+      if (isCurrent) setPriceNotice("No pudimos cargar el precio. Volvé a intentar en unos minutos.");
+    });
     return () => {
       isCurrent = false;
     };
   }, []);
 
-  const selectedProduct = products.find((product) => product.id === selectedProductId);
-  const sizes = precios.length > 0 ? precios : defaultPrices;
-  const selectedPrecio = sizes.find((size) => size.talle === selectedSize);
+  const selectedPrecio = precios.find(size => size.talle === selectedSize);
   const canAddToCart = Boolean(design && designFile && selectedPrecio && !isAdding);
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>): void {
@@ -265,10 +225,7 @@ export default function PersonalizadorPage() {
     dragRef.current = null;
   }
 
-  function selectProduct(product: Producto): void {
-    setSelectedProductId(product.id);
-    setMessage("");
-  }
+
 
   async function addDesignToCart(): Promise<void> {
     if (!design || !designFile || !selectedPrecio) return;
@@ -289,6 +246,7 @@ export default function PersonalizadorPage() {
       // 2) El servidor crea el diseño y fija el precio vigente del talle.
       const created = await apiService.createDisenio({
         imagenUrl: getDesignImageUrl(uploaded),
+        color: getShirtTone(tone).label,
         posicionX: position.x,
         posicionY: position.y,
         escala: scale,
@@ -299,7 +257,7 @@ export default function PersonalizadorPage() {
 
       addCustomDesign({
         title: "Remera personalizada",
-        detail: selectedProduct?.nombre ?? "Diseño a medida",
+        detail: "Remera lisa personalizada",
         size: selectedSize,
         price: Number(created.precio),
         image,
@@ -461,49 +419,29 @@ export default function PersonalizadorPage() {
           <div className="ow-customizer-divider" />
           <div className="ow-customizer-option-heading">
             <span className="ow-customizer-step">02 — TU REMERA</span>
-            <h2>Elegí modelo y talle</h2>
+            <h2>Elegí el talle</h2>
           </div>
 
-          {products.length > 1 ? (
-            <label className="ow-customizer-model-field">
-              <span>Modelo base</span>
-              <select
-                value={selectedProductId}
-                onChange={(event) => {
-                  const product = products.find((item) => item.id === event.target.value);
-                  if (product) selectProduct(product);
-                }}
-              >
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>{product.nombre}</option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <div className="ow-customizer-model-chip">
-              <span>MODELO BASE</span>
-              <strong>{selectedProduct?.nombre ?? "Remera lisa Only Wear"}</strong>
-            </div>
-          )}
+          <div className="ow-customizer-model-chip"><span>MODELO BASE</span><strong>Remera lisa Only Wear</strong></div>
 
           <div className="ow-customizer-size-label">
             <span>Talle</span>
-            <span>Precio por talle</span>
+
           </div>
           <div className="ow-customizer-sizes">
             {sizes.map((size) => (
               <button
-                key={size.talle}
+                key={size}
                 type="button"
-                aria-pressed={selectedSize === size.talle}
-                className={selectedSize === size.talle ? "is-selected" : ""}
+                aria-pressed={selectedSize === size}
+                className={selectedSize === size ? "is-selected" : ""}
                 onClick={() => {
-                  setSelectedSize(size.talle);
+                  setSelectedSize(size);
                   setMessage("");
                 }}
               >
-                <strong>{size.talle}</strong>
-                <span>{currency.format(Number(size.precio))}</span>
+                <strong>{size}</strong>
+
               </button>
             ))}
           </div>
@@ -514,14 +452,14 @@ export default function PersonalizadorPage() {
 
           <div className="ow-customizer-price">
             <div>
-              <span>Precio del talle {selectedSize}</span>
+              <span>Precio de la remera personalizada</span>
               <strong>
                 {selectedPrecio
                   ? currency.format(Number(selectedPrecio.precio))
                   : "Sin precio"}
               </strong>
             </div>
-            <span>El precio cambia según el talle elegido.</span>
+            <span>Precio fijo para todos los talles, colores y diseños.</span>
           </div>
 
           <button

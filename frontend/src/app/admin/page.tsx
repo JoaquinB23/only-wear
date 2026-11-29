@@ -103,7 +103,7 @@ export default function AdminDashboardPage() {
           <strong>{orders.length}</strong><small>En total</small>
           <div className="ow-metric-foot"><span>{orders.filter((order) => order.estado === "PENDIENTE").length} necesitan atención</span></div>
         </article>
-        <article className="ow-metric-card ow-metric-highlight">
+        <article className="ow-metric-card">
           <div className="ow-metric-top"><span>VENTAS REGISTRADAS</span><span className="ow-metric-icon"><CircleDollarSign size={18} /></span></div>
           <strong>{formatARS(sales)}</strong><small>Pedidos pagados o posteriores</small>
           <div className="ow-metric-foot"><span>Datos de PostgreSQL</span></div>

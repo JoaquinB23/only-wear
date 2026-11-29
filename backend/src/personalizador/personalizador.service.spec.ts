@@ -5,8 +5,8 @@ import { PersonalizadorService } from './personalizador.service';
 
 describe('PersonalizadorService', () => {
   const prisma = {
-    precioPersonalizado: {
-      findMany: jest.fn(),
+    precioRemeraLisa: {
+      findUnique: jest.fn(),
       upsert: jest.fn(),
     },
   };
@@ -18,27 +18,24 @@ describe('PersonalizadorService', () => {
   });
 
   it('lists the public prices ordered by size', async () => {
-    prisma.precioPersonalizado.findMany.mockResolvedValue([]);
-
-    await service.findPrecios();
-
-    expect(prisma.precioPersonalizado.findMany).toHaveBeenCalledWith({
-      orderBy: { talle: 'asc' },
-    });
+    prisma.precioRemeraLisa.findUnique.mockResolvedValue({ precio: 123, updatedAt: new Date() });
+    const precios = await service.findPrecios();
+    expect(precios.map(p => p.talle)).toEqual(Object.values(Talle));
+    expect(precios.every(p => p.precio === 123)).toBe(true);
   });
 
   it('upserts the price set by an administrator', async () => {
-    prisma.precioPersonalizado.upsert.mockResolvedValue({
+    prisma.precioRemeraLisa.upsert.mockResolvedValue({
       talle: Talle.XL,
       precio: 31000,
     });
 
-    await service.updatePrecio(Talle.XL, 31000);
+    await service.updatePrecio(31000);
 
-    expect(prisma.precioPersonalizado.upsert).toHaveBeenCalledWith({
-      where: { talle: Talle.XL },
+    expect(prisma.precioRemeraLisa.upsert).toHaveBeenCalledWith({
+      where: { id: 1 },
       update: { precio: 31000 },
-      create: { talle: Talle.XL, precio: 31000 },
+      create: { id: 1, precio: 31000 },
     });
   });
 });

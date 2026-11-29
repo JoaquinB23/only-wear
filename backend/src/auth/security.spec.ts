@@ -70,6 +70,46 @@ describe('Seguridad de endpoints (roles)', () => {
     ordersService.cancelar.mockResolvedValue({ id: randomUUID(), estado: 'CANCELADO' });
   });
 
+  describe('Sugerencia de descripción', () => {
+    const ruta = '/catalog/admin/sugerir-descripcion';
+    const producto = { nombre: 'Remera Verde', notas: 'Estampa blanca' };
+    const originalKey = process.env.GEMINI_API_KEY;
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = originalKey;
+    });
+
+    it('exige sesión de administrador', async () => {
+      const proveedor = jest.spyOn(globalThis, 'fetch');
+      await request(app.getHttpServer()).post(ruta).send(producto).expect(401);
+      await request(app.getHttpServer()).post(ruta).set('Authorization', 'Bearer ' + clientToken).send(producto).expect(403);
+      expect(proveedor).not.toHaveBeenCalled();
+    });
+
+    it('devuelve un borrador generado a partir de nombre y notas', async () => {
+      process.env.GEMINI_API_KEY = 'solo-para-test';
+      const descripcion = 'Remera verde con estampa blanca.';
+      const proveedor = jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: descripcion }] } }],
+      }));
+      await request(app.getHttpServer()).post(ruta).set('Authorization', 'Bearer ' + adminToken)
+        .send(producto).expect(201, { descripcion });
+      const body = JSON.parse(String(proveedor.mock.calls[0][1]?.body));
+      expect(JSON.parse(body.contents[0].parts[0].text)).toEqual(producto);
+    });
+
+    it('permite informar falta de clave o error del proveedor sin guardar el producto', async () => {
+      delete process.env.GEMINI_API_KEY;
+      const sugerir = () => request(app.getHttpServer()).post(ruta).set('Authorization', 'Bearer ' + adminToken).send(producto);
+      await sugerir().expect(503);
+      process.env.GEMINI_API_KEY = 'solo-para-test';
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 429 }));
+      await sugerir().expect(502);
+      expect(catalogService.create).not.toHaveBeenCalled();
+    });
+  });
   afterAll(async () => {
     await app.close();
   });

@@ -6,19 +6,16 @@ import { PrismaService } from '../prisma/prisma.service';
 export class PersonalizadorService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Precios públicos que usa el personalizador para mostrar el valor por talle. */
-  findPrecios() {
-    return this.prisma.precioPersonalizado.findMany({
-      orderBy: { talle: 'asc' },
-    });
+  async findPrecios() {
+    const tarifa = await this.prisma.precioRemeraLisa.findUnique({ where: { id: 1 } });
+    return tarifa ? Object.values(Talle).map(talle => ({ talle, precio: tarifa.precio, updatedAt: tarifa.updatedAt })) : [];
   }
 
-  /** El administrador fija el precio vigente de cada talle. */
-  updatePrecio(talle: Talle, precio: number) {
-    return this.prisma.precioPersonalizado.upsert({
-      where: { talle },
+  updatePrecio(precio: number) {
+    return this.prisma.precioRemeraLisa.upsert({
+      where: { id: 1 },
       update: { precio },
-      create: { talle, precio },
+      create: { id: 1, precio },
     });
   }
 }
