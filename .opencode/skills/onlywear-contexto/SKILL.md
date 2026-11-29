@@ -71,6 +71,8 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 - Las mediciones de `docs/rendimiento.md` son de desarrollo, no de producción.
 
 ## Estado actual
+
+- 29/11/2026 · Presentación. Rama `codex/documentacion-entrega`. El commit `9bdba65` reúne personalización, pagos y asistencia al catálogo. En el commit de preparación de hosting se agregaron la imagen de API y la configuración de Railway. La tienda compiló por separado. La API en Docker respondió HTTP 200 en `/` y `/catalog` contra la base local con sus siete migraciones al día. Pendiente conectar los proveedores, configurar los dominios y validar el recorrido público de `docs/despliegue.md`.
 **28/11/2026 · Gemini verificado con la clave local, sin commit.** POST /catalog/admin/sugerir-descripcion autenticado respondió HTTP 201 con una descripción en español de la remera verde oliva con estampa blanca. Se probó solo la generación; no se creó ni modificó ningún producto. Pendiente configurar el secreto en el backend del despliegue.
 
 **28/11/2026 · Sugerencias de descripción con Gemini, sin commit.** Nuevo endpoint POST /catalog/admin/sugerir-descripcion protegido por rol. En alta y edición, el administrador puede generar, aplicar y editar un borrador antes de guardar. GEMINI_API_KEY preparada en backend/.env. Build y lint de ambos paquetes aprobados, backend 121/121 y frontend 25/25. Edge comprobó la sugerencia y el error con API simulada. Sin datos de prueba persistidos. Pendiente cargar la clave, reiniciar Nest y validar una generación real.

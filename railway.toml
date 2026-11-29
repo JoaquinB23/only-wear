@@ -1,0 +1,7 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "docker/api-demo.Dockerfile"
+
+[deploy]
+preDeployCommand = ["npx --no-install prisma migrate deploy"]
+healthcheckPath = "/"

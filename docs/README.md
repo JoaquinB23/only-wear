@@ -12,3 +12,4 @@
 - [Modelo de datos, diccionario y wireframes históricos](OnlyWear_Diseno_BD_y_Maquetacion.pdf).
 - [Contexto ampliado](CONTEXTO-PROYECTO.MD), [mediciones de rendimiento](rendimiento.md) y [auditoría para la entrega del 30/11](auditoria-4.md).
 - Cortes anteriores de [verificación técnica](auditoria-2.md) y [pruebas del entorno](auditoria-3.md).
+- [Despliegue para la presentación](despliegue.md).
