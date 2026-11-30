@@ -2,7 +2,7 @@
 
 Only Wear es una aplicación web para personalizar remeras y administrar un catálogo de productos. El repositorio contiene un frontend, una API REST y una base de datos PostgreSQL.
 
-> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout mixto, el personalizador con diseños persistidos, la subida de imágenes, la administración de pedidos y el flujo de pagos con Mercado Pago ya están integrados. El carrito persiste entre recargas y se revalida contra la API; la home y el catálogo consumen datos reales. El flujo de Mercado Pago está probado con mocks y todavía no contra el sandbox real; las credenciales reales de Mercado Pago y Cloudinary quedan pendientes (ver `docs/PENDIENTES.md`).
+> El proyecto está en desarrollo. El catálogo, la autenticación, el checkout mixto, el personalizador con diseños persistidos, la subida de imágenes, la administración de pedidos y el flujo de pagos con Mercado Pago ya están integrados. El carrito persiste entre recargas y se revalida contra la API; la home y el catálogo consumen datos reales. El pago sandbox y el retorno automático se comprobaron en desarrollo. Los pendientes del entorno público figuran en la documentación.
 
 ## Tecnologías
 
@@ -39,7 +39,7 @@ Only Wear es una aplicación web para personalizar remeras y administrar un cat�
 
 ### Pendientes de integración real
 
-- El flujo de Mercado Pago está cubierto con mocks, pero falta probarlo contra el sandbox real: no hay `MP_ACCESS_TOKEN` en el entorno de desarrollo. Ver `docs/PENDIENTES.md`.
+- Mercado Pago sandbox verificado en desarrollo; queda registrar el recorrido público.
 - La subida a Cloudinary está implementada, pero falta probarla con una cuenta real. Sin `CLOUDINARY_URL`, el fallback local funciona.
 - No hay tests end-to-end automatizados del flujo completo; sí hay tests unitarios de los servicios y del carrito. El recorrido catálogo → personalizador → carrito → login → checkout → admin se validó manualmente.
 
@@ -266,7 +266,7 @@ Se aplica con `npx prisma migrate deploy`. El compose ya usa ese comando; no se 
 7. Al cancelar un pedido con preferencia, se intenta vencer la preferencia en Mercado Pago (`Preference.update`, best-effort). Si Mercado Pago no responde, la cancelación se completa igual y el webhook queda como segunda barrera.
 8. Un pago con monto distinto no marca el pedido como pagado; queda la nota en `revisionPago`.
 
-Los detalles de estados, errores y casos no cubiertos están en `docs/PEDIDOS-Y-PAGOS.md`.
+Los detalles de estados, errores y casos no cubiertos están en `docs/presentacion/guias/PEDIDOS-Y-PAGOS.md`.
 
 ## Decisiones de diseño
 
@@ -286,10 +286,10 @@ La auditoría completa del backend todavía reporta 25 vulnerabilidades, todas e
 
 ## Documentación
 
-- `docs/PEDIDOS-Y-PAGOS.md`: estados del pedido, cancelación, flujo de Mercado Pago, errores y migraciones.
-- `docs/PENDIENTES.md`: alcance no cubierto en v1, pruebas que faltan contra servicios reales y deuda técnica conocida.
-- `docs/rendimiento.md`: metodología y resultados reales de HU1 y HU3.
-- `docs/auditoria-estado.md`: auditoría técnica del estado del proyecto.
+- `docs/presentacion/guias/PEDIDOS-Y-PAGOS.md`: estados del pedido, cancelación, flujo de Mercado Pago, errores y migraciones.
+- `docs/presentacion/guias/PENDIENTES.md`: alcance no cubierto en v1, pruebas que faltan contra servicios reales y deuda técnica conocida.
+- `docs/presentacion/guias/rendimiento.md`: metodología y resultados reales de HU1 y HU3.
+- `docs/presentacion/antecedentes/auditoria-estado.md`: auditoría técnica del estado del proyecto.
 
 ## Comandos útiles
 

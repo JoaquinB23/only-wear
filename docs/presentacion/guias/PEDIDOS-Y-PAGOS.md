@@ -152,4 +152,4 @@ npx prisma migrate deploy
 
 - Lógica de preferencias, expiración, cancelación compensatoria, webhook, firma `x-signature`, idempotencia, montos y pagos sobre pedidos cancelados: cubierta con Jest y el SDK de Mercado Pago mockeado (`backend/src/payments/payments.service.spec.ts`).
 - Normalización de localidad para RN-02/RN-03: cubierta en `backend/src/checkout/checkout.constants.spec.ts`.
-- **No probado contra Mercado Pago real**: no hay `MP_ACCESS_TOKEN` en el entorno de desarrollo. Quedan sin validar el redirect real a Checkout Pro, el vencimiento efectivo de la preferencia en Mercado Pago y la recepción real del webhook. Ver `docs/PENDIENTES.md`.
+- En desarrollo se verificaron el pago sandbox aprobado, el retorno automático y el pedido pagado. El equipo también observó los flujos pendiente y rechazado. Falta documentar el recorrido en el despliegue público y el vencimiento efectivo de la preferencia.

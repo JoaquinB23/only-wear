@@ -1,7 +1,7 @@
 # Auditoría de verificación 2 — Only Wear
 
 **Fecha:** 12 de noviembre de 2026.  
-**Base:** [auditoria-estado.md](./auditoria-estado.md), corte del 7/11/2026.  
+**Base:** [auditoria-estado.md](auditoria-estado.md), corte del 7/11/2026.
 **Commit auditado:** `d834fd5` (`main`, igual a `origin/main` al comenzar).  
 **Alcance:** inspección estática, tests/build/lint en un clon limpio y auditoría npm. No se modificó código fuente.
 
@@ -67,7 +67,7 @@ La columna “Acceso observado en código” resume decoradores y chequeos leíd
 ## 3. Usuario administrador, seed y pantallas `/admin`
 
 - `backend/prisma/seed.mjs` crea/promueve un administrador por `ADMIN_EMAIL` y `ADMIN_PASSWORD`, con upsert. Si ya existe el email, lo promueve y conserva la contraseña existente.
-- El [`.env.example`](../.env.example) define defaults conocidos: `admin@onlywear.local`, `admin12345` y un `JWT_SECRET` de ejemplo. Si se usa tal cual y se ejecuta el seed, las credenciales de administrador son predecibles; no es una configuración aceptable para un entorno expuesto. El secret conocido también vuelve posible falsificar tokens si se deja configurado.
+- El [`.env.example`](../../../.env.example) define defaults conocidos: `admin@onlywear.local`, `admin12345` y un `JWT_SECRET` de ejemplo. Si se usa tal cual y se ejecuta el seed, las credenciales de administrador son predecibles; no es una configuración aceptable para un entorno expuesto. El secret conocido también vuelve posible falsificar tokens si se deja configurado.
 - El seed es repetible para el administrador y los precios de personalización `S`, `M`, `L`, `XL`, `XXL`. **No crea productos, talles de catálogo ni stock**, por lo que no deja una tienda poblada reproducible.
 - La ejecución del seed quedó **no verificada** por falta de PostgreSQL. No se creó ningún usuario ni se expusieron credenciales en una API.
 - Las páginas `/admin` están envueltas por `AdminShell`, que redirige según rol en el cliente. No es una barrera de servidor: el control de seguridad efectivo debe ser el de la API. Las rutas administrativas de API sí llevan `JwtAuthGuard` + `RolesGuard` en el código; requests reales por rol: **no verificadas**.
@@ -124,7 +124,7 @@ Incidentes de ejecución que no son fallos del producto:
 | RNF-01 Responsive | Breakpoints y reglas en estilos del frontend. | Código; visual en dispositivos no verificado |
 | RNF-02 HTTPS/no guardar tarjetas | No se recopilan datos de tarjeta; Checkout Pro delega el pago. Compose local usa HTTP y no hay despliegue/TLS configurado. | Sin HTTPS desplegado; cumplimiento de producción no verificado |
 | RNF-03 Hash de contraseñas | Auth usa `bcrypt`. | Tests/build; flujo HTTP no verificado |
-| RNF-04 Rendimiento del personalizador | Hay mediciones de desarrollo en [rendimiento.md](./rendimiento.md). | Dev medido históricamente; producción/red real no verificada |
+| RNF-04 Rendimiento del personalizador | Hay mediciones de desarrollo en [rendimiento.md](../guias/rendimiento.md). | Dev medido históricamente; producción/red real no verificada |
 | RNF-05 Rol vendedor | Existe `VENDEDOR` en enum; no se encontró panel/permisos funcionales propios. | Parcial; no verificado funcionalmente |
 
 ## 6. Recorrido de efectivo y casos de error

@@ -56,7 +56,7 @@ npm test -- payments
 ```
 - Cubre preferencia, vencimiento, huérfanos, firma, idempotencia, monto distinto y pedido cancelado.
 - No inventes un `MP_ACCESS_TOKEN` ni llames a la API real para “probar”. Sin credenciales, el flujo correcto es mocks + revisión de logs.
-- Antes de la entrega falta probar contra el sandbox real: redirect a Checkout Pro, vencimiento efectivo, webhook con URL pública y estados `pending`, `in_process` y `rejected`. Está listado en `docs/PENDIENTES.md`.
+- Antes de la entrega falta probar contra el sandbox real: redirect a Checkout Pro, vencimiento efectivo, webhook con URL pública y estados `pending`, `in_process` y `rejected`. Está listado en `docs/presentacion/guias/PENDIENTES.md`.
 
 ## Errores esperados
 - `400`: el pedido no es de Mercado Pago o ya no admite pago.

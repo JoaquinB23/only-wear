@@ -32,7 +32,7 @@ Only Wear es una tienda web de remeras de catálogo y personalizadas. Monorepo c
 
 ## Documentación de referencia
 - `README.md`: stack, comandos, API y variables.
-- `docs/PEDIDOS-Y-PAGOS.md`: estados, cancelación y Mercado Pago.
-- `docs/PENDIENTES.md`: alcance no cubierto, deuda técnica y documentación pendiente.
-- `docs/rendimiento.md`: mediciones reales de HU1 y HU3.
-- `docs/auditoria-estado.md`: corte histórico del 7/11/2026; puede estar desactualizado.
+- `docs/presentacion/guias/PEDIDOS-Y-PAGOS.md`: estados, cancelación y Mercado Pago.
+- `docs/presentacion/guias/PENDIENTES.md`: alcance no cubierto, deuda técnica y documentación pendiente.
+- `docs/presentacion/guias/rendimiento.md`: mediciones reales de HU1 y HU3.
+- `docs/presentacion/antecedentes/auditoria-estado.md`: corte histórico del 7/11/2026; puede estar desactualizado.

@@ -22,7 +22,7 @@ Aplicación web para vender remeras de catálogo y remeras personalizadas. Inclu
 - `frontend/src/app/`: rutas de App Router (`/`, `/catalogo`, `/catalogo/[id]`, `/personalizador`, `/checkout`, `/checkout/resultado`, `/mis-pedidos`, `/login`, `/admin`, `/admin/productos`, `/admin/pedidos`, `/admin/personalizador`).
 - `frontend/src/`: `components/`, `hooks/`, `lib/`, `services/`, `store/` y `types/`.
 - `shared/zona-cobertura.json`: fuente única de RN-02/RN-03. El frontend genera `frontend/src/lib/zona-cobertura.json` en `predev`/`prebuild` con `frontend/scripts/sync-shared.mjs`.
-- `docs/`: documentación técnica; `docs/auditoria-estado.md` es un corte del 7/11/2026 y puede estar desactualizado.
+- `docs/`: documentación técnica; `docs/presentacion/antecedentes/auditoria-estado.md` es un corte del 7/11/2026 y puede estar desactualizado.
 
 ## Cómo levantar todo
 Opción Docker, desde la raíz:
@@ -68,11 +68,15 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 - Cloudinary real: el fallback local funciona, pero falta probar una cuenta real.
 - No hay tests end-to-end automatizados; el recorrido completo se valida manualmente.
 - No hay HTTPS ni configuración de despliegue productivo.
-- Las mediciones de `docs/rendimiento.md` son de desarrollo, no de producción.
+- Las mediciones de `docs/presentacion/guias/rendimiento.md` son de desarrollo, no de producción.
 
 ## Estado actual
 
-- 29/11/2026 · Presentación. Rama `codex/documentacion-entrega`. El commit `9bdba65` reúne personalización, pagos y asistencia al catálogo. En el commit de preparación de hosting se agregaron la imagen de API y la configuración de Railway. La tienda compiló por separado. La API en Docker respondió HTTP 200 en `/` y `/catalog` contra la base local con sus siete migraciones al día. Pendiente conectar los proveedores, configurar los dominios y validar el recorrido público de `docs/despliegue.md`.
+- 29/11/2026 · Personalizador actualizado en `00e83bb`: molde frontal nuevo para tiza, gris humo y negro, muestras centradas y acción para quitar la estampa conservando talle y color. Pendiente revisión del PR hacia main.
+
+- 29/11/2026 · Documentación organizada en docs/presentacion. El equipo confirmó tienda en Vercel y catálogo público conectado a Railway. Pendientes de exposición en el índice. Cambio documental local, sin commit.
+
+- 29/11/2026 · Presentación. Rama `codex/documentacion-entrega`. El commit `9bdba65` reúne personalización, pagos y asistencia al catálogo. En el commit de preparación de hosting se agregaron la imagen de API y la configuración de Railway. La tienda compiló por separado. La API en Docker respondió HTTP 200 en `/` y `/catalog` contra la base local con sus siete migraciones al día. Pendiente conectar los proveedores, configurar los dominios y validar el recorrido público de `docs/presentacion/guias/despliegue.md`.
 **28/11/2026 · Gemini verificado con la clave local, sin commit.** POST /catalog/admin/sugerir-descripcion autenticado respondió HTTP 201 con una descripción en español de la remera verde oliva con estampa blanca. Se probó solo la generación; no se creó ni modificó ningún producto. Pendiente configurar el secreto en el backend del despliegue.
 
 **28/11/2026 · Sugerencias de descripción con Gemini, sin commit.** Nuevo endpoint POST /catalog/admin/sugerir-descripcion protegido por rol. En alta y edición, el administrador puede generar, aplicar y editar un borrador antes de guardar. GEMINI_API_KEY preparada en backend/.env. Build y lint de ambos paquetes aprobados, backend 121/121 y frontend 25/25. Edge comprobó la sugerencia y el error con API simulada. Sin datos de prueba persistidos. Pendiente cargar la clave, reiniciar Nest y validar una generación real.
@@ -103,7 +107,7 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 
 **21/11/2026 · codex/documentacion-entrega.** Se incorporaron plan, requerimientos, propuesta, idea inicial y diseño con MER, diccionario y diez wireframes. El índice de docs y la auditoría 4 identifican el material histórico y los pendientes hasta el 30/11. Commit de fase: docs(entrega): incorporar fuentes y actualizar auditoría final.
 
-**21/11/2026 · main en ab8ac4d.** Auditoría documental de entrega en docs/auditoria-4.md contra docs/CONTEXTO-PROYECTO.MD. Sin commit de esta fase. Sintaxis del runner comprobada; Docker sin engine disponible. Pendientes prioritarios: reproducir instalación y compra mixta, probar MP sandbox por HTTPS, resolver diferencias de cantidad/filtro/401 y reunir documentación académica y fuentes aprobadas.
+**21/11/2026 · main en ab8ac4d.** Auditoría documental de entrega en docs/presentacion/antecedentes/auditoria-4.md contra docs/presentacion/antecedentes/CONTEXTO-PROYECTO.MD. Sin commit de esta fase. Sintaxis del runner comprobada; Docker sin engine disponible. Pendientes prioritarios: reproducir instalación y compra mixta, probar MP sandbox por HTTPS, resolver diferencias de cantidad/filtro/401 y reunir documentación académica y fuentes aprobadas.
 
 Verificación posterior en la PC nueva (21/11): npm ci completado en raíz, backend y frontend. Docker Engine 29.9.3 accesible, sin contenedores activos. Prisma Client generado, build y lint aprobados en ambos paquetes, Jest 118/118 y Vitest 25/25. El postinstall opcional prisma skills sync informó comando desconocido. El lint del frontend conserva avisos por imágenes. Pendientes tras configurar el .env: arranque de Compose, migraciones, seeds y compra de prueba. Entrega confirmada para el 30/11/2026.
 
@@ -120,6 +124,6 @@ Verificación de arranque del 21/11 tras incorporar el entorno local: Docker Com
 - Validación final de código: backend build/lint OK y 118/118 tests; frontend build/lint OK y 25/25 tests.
 - Pendiente: ejecutar el seed DEMO contra una base local autorizada y probar Swagger con la API levantada; Docker no estaba activo, faltan requests HTTP por rol, recorrido de efectivo, pruebas dinámicas de IDOR/traversal/concurrencia y verificación de despliegue/HTTPS.
 - Persisten pendientes externos de Mercado Pago y Cloudinary reales, faltan el Plan de Trabajo y el documento fuente de requerimientos, y no se pudo correr Codacy MCP porque no hay herramientas Codacy disponibles.
-- Auditoría 3 (`docs/auditoria-3.md`, 12/11/2026): clon limpio en `8241601` y `.env` copiado byte a byte; el build Docker llegó a completarse con puertos aislados, pero Docker Desktop dejó de responder antes de migrar o seedear. El runner `scripts/smoke.mjs` pasó `node --check`, pero se detuvo en `GET /` con timeout: ninguna prueba HTTP, IDOR, upload, flujo de efectivo ni concurrencia se verificó. Se amplió el runner para intentar también el uso de una imagen subida por otro cliente. Sin commit; pendiente repetir cuando el engine se mantenga disponible y revisar la falta de asociación propietario-imagen.
+- Auditoría 3 (`docs/presentacion/antecedentes/auditoria-3.md`, 12/11/2026): clon limpio en `8241601` y `.env` copiado byte a byte; el build Docker llegó a completarse con puertos aislados, pero Docker Desktop dejó de responder antes de migrar o seedear. El runner `scripts/smoke.mjs` pasó `node --check`, pero se detuvo en `GET /` con timeout: ninguna prueba HTTP, IDOR, upload, flujo de efectivo ni concurrencia se verificó. Se amplió el runner para intentar también el uso de una imagen subida por otro cliente. Sin commit; pendiente repetir cuando el engine se mantenga disponible y revisar la falta de asociación propietario-imagen.
 
 **Regla:** al terminar cada fase, actualizá esta sección con la fecha, lo hecho, los commits y lo que queda.
