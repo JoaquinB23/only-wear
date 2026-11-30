@@ -20,6 +20,20 @@ async function escalaErrors(escala: number) {
 }
 
 describe('CreateDisenioDto · escala', () => {
+  it('acepta el arrastre al 150 % con coordenadas redondeadas y explica las inválidas', async () => {
+    const dto = build(1.5);
+    dto.posicionX = 50 + (13 / 481) * 100;
+    dto.posicionY = 44 + (9 / 523) * 100;
+    const errores = await validate(dto);
+    expect(errores.map(error => error.property).sort()).toEqual(['posicionX', 'posicionY']);
+    for (const error of errores) {
+      expect(error.constraints?.isNumber).toContain('Centrar diseño');
+    }
+    dto.posicionX = Number(dto.posicionX.toFixed(2));
+    dto.posicionY = Number(dto.posicionY.toFixed(2));
+    expect(await validate(dto)).toEqual([]);
+  });
+
   it('acepta el mínimo de 50 % (0.5)', async () => {
     await expect(escalaErrors(0.5)).resolves.toEqual([]);
   });

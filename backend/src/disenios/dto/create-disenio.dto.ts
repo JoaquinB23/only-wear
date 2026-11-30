@@ -10,20 +10,24 @@ import {
   MinLength,
 } from 'class-validator';
 
+const posicionInvalida = {
+  message: 'No pudimos guardar la posición de la estampa. Tocá «Centrar diseño» y volvé a agregarla al carrito.',
+};
+
 export class CreateDisenioDto {
   @IsString()
   @MinLength(1)
   imagenUrl: string;
 
   // Porcentaje dentro del mockup (0 = borde izquierdo/superior).
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(100)
+  @IsNumber({ maxDecimalPlaces: 2 }, posicionInvalida)
+  @Min(0, posicionInvalida)
+  @Max(100, posicionInvalida)
   posicionX: number;
 
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(100)
+  @IsNumber({ maxDecimalPlaces: 2 }, posicionInvalida)
+  @Min(0, posicionInvalida)
+  @Max(100, posicionInvalida)
   posicionY: number;
 
   // Convención única: factor entre 0.5 (50 %) y 1.5 (150 %).

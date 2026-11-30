@@ -231,9 +231,12 @@ export default function PersonalizadorPage() {
     if (!drag || drag.pointerId !== event.pointerId || !stage) return;
 
     const bounds = stage.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const x = drag.originX + ((event.clientX - drag.startX) / bounds.width) * 100;
+    const y = drag.originY + ((event.clientY - drag.startY) / bounds.height) * 100;
     setPosition({
-      x: Math.min(67, Math.max(33, drag.originX + ((event.clientX - drag.startX) / bounds.width) * 100)),
-      y: Math.min(57, Math.max(30, drag.originY + ((event.clientY - drag.startY) / bounds.height) * 100)),
+      x: Number(Math.min(67, Math.max(33, x)).toFixed(2)),
+      y: Number(Math.min(57, Math.max(30, y)).toFixed(2)),
     });
   }
 
@@ -377,6 +380,7 @@ export default function PersonalizadorPage() {
                 className="ow-customizer-reset"
                 type="button"
                 aria-label="Centrar diseño"
+                title="Centrar diseño"
                 disabled={!design}
                 onClick={() => {
                   setPosition({ x: 50, y: 44 });

@@ -71,7 +71,7 @@ export function isAuthenticated(): boolean {
 function errorMessage(status: number, payload: unknown): string {
   if (payload && typeof payload === "object") {
     const record = payload as { message?: unknown; error?: unknown };
-    if (Array.isArray(record.message)) return record.message.join(". ");
+    if (Array.isArray(record.message)) return Array.from(new Set(record.message)).join(". ");
     if (typeof record.message === "string") return record.message;
     if (typeof record.error === "string") return record.error;
   }
