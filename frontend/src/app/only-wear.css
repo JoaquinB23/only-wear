@@ -336,6 +336,7 @@
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 42px;
   padding-top: 18px;
+  padding-bottom: 24px;
 }
 
 .ow-filter-panel {
