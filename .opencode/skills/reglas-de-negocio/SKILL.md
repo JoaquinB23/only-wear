@@ -58,7 +58,7 @@ CANCELADO     → (final)
 
 ## HU y criterios de aceptación disponibles
 Las únicas HU citadas en el repo son:
-- **HU1** · catálogo en menos de 2 s: medido en `docs/rendimiento.md` (mediana API 4,2 ms; pantalla 323–401 ms en caliente).
+- **HU1** · catálogo en menos de 2 s: medido en `docs/presentacion/guias/rendimiento.md` (mediana API 4,2 ms; pantalla 323–401 ms en caliente).
 - **HU3** · superposición del diseño en menos de 1 s: 20,9–21,3 ms al aparecer y 6,6–9,9 ms al escalar.
 - **HU4** · escala del personalizador entre 50 % y 150 %: DTO `CreateDisenioDto` y `frontend/src/lib/personalizer-scale.ts`.
 - **HU7** · pedidos del cliente en `GET /orders/mine`.

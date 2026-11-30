@@ -68,7 +68,7 @@ También agrega las FKs a `TalleProducto` y `DisenioPersonalizado` con `ON DELET
 ## Reglas al crear una migración
 - Una migración = un cambio coherente. No mezcles tablas nuevas con limpieza de datos no relacionada.
 - Agregá comentarios en el SQL cuando la decisión no sea obvia.
-- Si el cambio afecta el comportamiento, documentalo en `README.md` y/o `docs/PEDIDOS-Y-PAGOS.md` (el repo no tiene changelog de migraciones).
+- Si el cambio afecta el comportamiento, documentalo en `README.md` y/o `docs/presentacion/guias/PEDIDOS-Y-PAGOS.md` (el repo no tiene changelog de migraciones).
 - Actualizá `schema.prisma` con los comentarios de regla de negocio que correspondan.
 - Probá `migrate deploy` sobre una base limpia antes de dar la migración por buena.
 

@@ -24,7 +24,7 @@ npm run build
 - `npm run lint` del backend usa `oxlint`; el del frontend usa `next lint` con `next/core-web-vitals`.
 - Los warnings de `<img>` son conocidos; no los presentes como errores nuevos.
 - Docker opcional y seguro: `docker compose build frontend` desde la raíz.
-- Rendimiento: `Set-Location backend; npm run perf:catalog -- --runs 20 --warmup 3`. La metodología de HU3 está en `docs/rendimiento.md`.
+- Rendimiento: `Set-Location backend; npm run perf:catalog -- --runs 20 --warmup 3`. La metodología de HU3 está en `docs/presentacion/guias/rendimiento.md`.
 
 ## Recorrido manual mínimo
 Con PostgreSQL y la API levantadas, y el frontend en `http://localhost:3002`:

@@ -4,7 +4,7 @@ Usá la rama `codex/documentacion-entrega` de GitHub en ambos proveedores. El en
 
 ## API y base en Railway
 
-1. Creá un proyecto de presentación y agregá un servicio PostgreSQL 16 con volumen persistente. Agregá un segundo servicio para la API desde el repositorio. Dejá como raíz del servicio la raíz del repo. Railway lee `railway.toml`, construye la imagen de Nest y aplica las migraciones antes del arranque.
+1. Creá un proyecto de presentación y agregá un servicio PostgreSQL con volumen persistente (la instancia de presentación informó 18.7; Compose local usa 16). Agregá un segundo servicio para la API desde el repositorio. Dejá como raíz del servicio la raíz del repo. Railway lee `railway.toml`, construye la imagen de Nest y aplica las migraciones antes del arranque.
 2. En la API, vinculá `DATABASE_URL` a la conexión privada del servicio PostgreSQL. Configurá `JWT_SECRET` con un secreto nuevo de al menos 32 caracteres. Definí `ADMIN_EMAIL`, `ADMIN_PASSWORD` (propia, mínimo 12 caracteres) y `ADMIN_NOMBRE` para el seed. La aplicación escucha en el `PORT` asignado por Railway.
 3. Generá el dominio HTTPS de la API. Definí `API_PUBLIC_URL` con ese origen, sin barra final. Guardá `MP_ACCESS_TOKEN` del vendedor de prueba, `MP_WEBHOOK_SECRET` de la configuración de prueba, `CLOUDINARY_URL` para conservar estampas y `GEMINI_API_KEY` para las sugerencias.
 4. Desde una terminal del contenedor desplegado, ejecutá una vez `npm run db:seed`. Ingresá desde la tienda con esa cuenta, configurá el precio fijo de la personalizada en $25.000 y cargá productos DEMO desde el panel con imagen, talles, stock y precio. El seed de catálogo ficticio tiene una protección para NODE_ENV=production.

@@ -80,7 +80,7 @@ Catálogo mixto (producto de feria y a medida), cuentas de usuario, personalizad
 | RNF-01 | Webapp responsive, usable en móvil y escritorio. Tres estados (carga, error, vacío) en cada pantalla con datos remotos. |
 | RNF-02 | Pagos por HTTPS en producción. No se almacenan ni procesan datos de tarjeta; se delegan en Mercado Pago. |
 | RNF-03 | Contraseñas almacenadas con hash (bcrypt), nunca en texto plano. |
-| RNF-04 | La previsualización del personalizador responde con fluidez en dispositivos de gama media (medición documentada en `docs/rendimiento.md`). |
+| RNF-04 | La previsualización del personalizador responde con fluidez en dispositivos de gama media (medición documentada en `docs/presentacion/guias/rendimiento.md`). |
 | RNF-05 | El modelo de datos admite agregar el rol `VENDEDOR` sin rediseño estructural. |
 | RNF-06 | Seguridad de API: toda ruta administrativa o de escritura exige JWT y rol en el servidor (los controles del frontend no son una barrera de seguridad); validación de entrada en todos los DTO; sin IDOR (cada cliente accede solo a sus pedidos, diseños y pagos). |
 | RNF-07 | Los secretos viven solo en variables de entorno. En producción la API no arranca con un `JWT_SECRET` ausente, débil (menos de 32 caracteres) o igual al del ejemplo. |
@@ -301,7 +301,7 @@ Códigos de error: 400 validación o regla de negocio, 401 sin token, 403 sin pe
 - **Backend (Jest):** pruebas unitarias de auth, catálogo, checkout (precios, stock, zona, concurrencia, propiedad), pedidos (transiciones, cancelación, IDOR), pagos (preferencia, webhook, firma, idempotencia, montos), diseños, uploads y precios.
 - **Frontend (Vitest):** carrito (persistencia, migración, revalidación), validaciones y lógica de checkout.
 - **Smoke HTTP (`scripts/smoke.mjs`):** matriz de acceso por actor (sin token, cliente, administrador), IDOR entre clientes, uploads inválidos y traversal, recorrido completo de efectivo, casos de error (sin stock, fuera de zona, precio manipulado, transición inválida) y concurrencia (10 checkouts por el último ítem; 5 cancelaciones simultáneas).
-- **Rendimiento:** HU1 con `npm run perf:catalog`; HU3 con el procedimiento de `docs/rendimiento.md`.
+- **Rendimiento:** HU1 con `npm run perf:catalog`; HU3 con el procedimiento de `docs/presentacion/guias/rendimiento.md`.
 - **Guía de pruebas manuales:** casos numerados con precondición, pasos y resultado esperado para cada RF, RN y caso de error.
 - **e2e automatizado (deseable):** Playwright sobre el recorrido catálogo → personalizador → carrito → login → checkout → pedido en el panel admin.
 - **Mercado Pago real:** probar con cuentas de prueba el redirect, el webhook (con túnel o URL pública) y los estados approved, pending y rejected.
@@ -309,7 +309,7 @@ Códigos de error: 400 validación o regla de negocio, 401 sin token, 403 sin pe
 ## 16. Entregables académicos del TFI
 
 - **Documentos:** plan de trabajo y documento de requerimientos en `docs/`; propuesta al cliente; ERD/MER, modelo relacional y diccionario de datos; wireframes de las pantallas principales (catálogo, personalizador, checkout, panel admin, mis pedidos); diagrama de arquitectura; Gantt y PERT.
-- **Documentación técnica:** `README.md`, `docs/despliegue.md`, `docs/pedidos-y-pagos.md`, `docs/rendimiento.md`, `docs/PENDIENTES.md`, `AGENTS.md`.
+- **Documentación técnica:** `README.md`, `docs/presentacion/guias/despliegue.md`, `docs/pedidos-y-pagos.md`, `docs/presentacion/guias/rendimiento.md`, `docs/presentacion/guias/PENDIENTES.md`, `AGENTS.md`.
 - **Documentación de uso:** manual de usuario (cliente y administrador, con capturas) y guía de pruebas manuales.
 - **Gestión:** tablero Kanban en Jira (To Do / In Progress / In Review / Done), uno por integrante y uno general; GitHub con repositorio, ramas por funcionalidad (`feature/<módulo>`), versionado SemVer (`v0.1.0`, `v0.2.0`, ...), Issues con etiquetas (`bug`, `feature`, `documentación`) para HU1 a HU12 y registro de incidencias; bitácora de evolución.
 - **Presentación final del TFI.**

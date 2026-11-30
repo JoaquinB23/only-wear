@@ -4,16 +4,11 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 
 ## Mercado Pago
 
-- **No probado contra Mercado Pago real.** En el entorno de desarrollo `MP_ACCESS_TOKEN` está vacío. Falta validar:
-  - el redirect real a Checkout Pro;
-  - el vencimiento efectivo de la preferencia (`expiration_date_to`) del lado de Mercado Pago;
-  - la recepción real del webhook con `API_PUBLIC_URL` público;
-  - los estados `pending`, `in_process` y `rejected` con pagos reales.
+- Mercado Pago sandbox funcionó en desarrollo. Queda registrar la compra completa en el dominio de presentación y el vencimiento efectivo de una preferencia.
 - La lógica está cubierta con Jest y el SDK mockeado (`backend/src/payments/payments.service.spec.ts`).
 - **Reembolsos manuales.** Un pago aprobado sobre un pedido `CANCELADO`, con monto distinto o duplicado no se reembolsa automáticamente. Queda registrado en `revisionPago` y hay que revisarlo desde Mercado Pago.
 - **Checkouts abandonados.** Solo se cancelan los pedidos huérfanos cuando falla la creación de la preferencia. Un pedido `PENDIENTE` cuyo pago nunca se completa sigue reservando stock hasta que el cliente o un administrador lo cancele. Un job de expiración queda fuera de v1.
 - No hay conciliación automática entre pagos de Mercado Pago y pedidos más allá del webhook y `GET /payments/sync`.
-- Para la entrega hay que crear una cuenta de prueba gratuita en el portal de desarrolladores de Mercado Pago y cargar `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`.
 
 ## Cloudinary y archivos
 
@@ -25,9 +20,8 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 
 ## Diseños y precios personalizados
 
-- La persistencia de diseños, el precio por talle (`PrecioPersonalizado`) y el checkout de ítems `PERSONALIZADO` ya están integrados.
-- `DisenioPersonalizado.precio` es un snapshot. El checkout vuelve a leer `PrecioPersonalizado`; si un talle no tiene precio, rechaza el pedido.
-- El panel de administración permite editar el precio por talle. Falta definir si los precios pueden quedar en cero, si hay audiencia de cambios y cómo se comunican los cambios de precio a pedidos ya creados.
+- El administrador define un precio por remera de catálogo y un precio fijo para las personalizadas. El valor acordado para la remera lisa es de $25.000, independientemente del talle, el color y la estampa.
+- La exposición debe mostrar el valor configurado en la tienda pública.
 - La zona de cobertura está en `shared/zona-cobertura.json` y hoy solo incluye Resistencia. Falta que el dueño decida si se suman Barranqueras, Fontana o Puerto Vilelas.
 
 ## Carrito
@@ -40,7 +34,7 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 
 ## Rendimiento
 
-- La medición repetible de HU1 está en `backend/scripts/perf-catalog.mjs` (`npm run perf:catalog`). La de HU3 se hace en el navegador con el procedimiento de `docs/rendimiento.md`.
+- La medición repetible de HU1 está en `backend/scripts/perf-catalog.mjs` (`npm run perf:catalog`). La de HU3 se hace en el navegador con el procedimiento de `docs/presentacion/guias/rendimiento.md`.
 - Resultados del 11/11/2026 en desarrollo: `GET /catalog` mediana 4,2 ms; pantalla de catálogo 323–401 ms en caliente; superposición del personalizador 20,9–21,3 ms; cambio de escala 6,6–9,9 ms. Ambas HU cumplen con margen.
 - Falta repetir la medición contra el build de producción, con red real y throttling, antes de una aceptación formal.
 
@@ -57,14 +51,19 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 - No hay integración con un servicio de email o notificaciones.
 - No hay panel de reportes ni exportación de pedidos.
 
-## Deuda técnica conocida
+## Preparación de la exposición
 
-- **Swagger UI no está montado.** Los controladores usan decoradores de `@nestjs/swagger`, pero falta `SwaggerModule` y una ruta de documentación interactiva.
+- Confirmar catálogo y cuenta de administración para la demo. Preparar la infografía, el recorrido en vivo y el video de cinco minutos en inglés.
+- El selector de cantidad está en el carrito; el detalle de producto permite elegir talle. El panel filtra pedidos en el navegador. Contrastar ambos puntos con los requisitos.
+
+## Deuda técnica y registros históricos
+
+- Swagger UI está disponible en /api fuera de producción.
 - **No hay tests end-to-end automatizados.** El script `npm run test:e2e` existe, pero no hay una suite que recorra catálogo → personalizador → carrito → login → checkout → pedido en admin. El flujo se validó manualmente en navegador el 11/11/2026; queda automatizarlo.
 - **Contenido de la home resuelto.** La home usa `GET /catalog`, muestra solo productos visibles con stock y tiene estados de carga, error y catálogo vacío. Las imágenes remotas de Unsplash se reemplazaron por archivos locales y las del catálogo.
 - **Andamiaje demo eliminado.** `demo-store.ts` y sus funciones se borraron; los tipos que se usaban pasaron a `lib/catalog-products.ts`. No queda la palabra “demo” en `frontend/src`.
 - El dashboard del administrador puede mostrar `0` en el primer render por el timing del fetch; al releer muestra los datos reales.
 - **Migraciones:** el backend usa `npx prisma migrate dev` para desarrollo y `npx prisma migrate deploy` para desplegar. Cualquier cambio de schema debe venir con su migración versionada. El compose y los Dockerfiles ya no usan `prisma db push`.
-- **Dependencias:** `npm audit` reporta 6 vulnerabilidades moderadas en el frontend (`@typescript-eslint/*` y `minimatch`) y 36 en el backend (6 low, 20 moderate, 9 high, 1 critical). No se corrió `npm audit fix --force` porque propone cambios mayores. El frontend se mantuvo en 6 moderadas tras subir Vitest a 5.1.0 y `@types/node` a 24, lo que eliminó las 2 vulnerabilidades críticas de desarrollo que introducía Vitest 3. Hay que evaluar los upgrades mayores con el equipo antes de la entrega.
-- El [índice documental](README.md) enlaza el plan presentado, los requerimientos y los diseños históricos. Falta contrastar el diseño con el schema y las pantallas finales.
+- **Dependencias (registro del 11/11, anterior a las actualizaciones posteriores):** `npm audit` reporta 6 vulnerabilidades moderadas en el frontend (`@typescript-eslint/*` y `minimatch`) y 36 en el backend (6 low, 20 moderate, 9 high, 1 critical). No se corrió `npm audit fix --force` porque propone cambios mayores. El frontend se mantuvo en 6 moderadas tras subir Vitest a 5.1.0 y `@types/node` a 24, lo que eliminó las 2 vulnerabilidades críticas de desarrollo que introducía Vitest 3. Hay que evaluar los upgrades mayores con el equipo antes de la entrega.
+- El [índice documental](../README.md) enlaza el plan presentado, los requerimientos y los diseños históricos. Falta contrastar el diseño con el schema y las pantallas finales.
 - Los datos de prueba creados durante la validación manual se limpian con `backend/scripts/cleanup-validation.mjs`. El dry-run del 11/11/2026 encontró 5 usuarios (`valida-*`, `escalada-*`, `fase1-*`), 12 pedidos, 13 ítems y 2 diseños. La ejecución real requiere escribir `BORRAR`; no se ejecutó en esta fase.
