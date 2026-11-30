@@ -27,13 +27,21 @@ export class PersonalizadorController {
     return this.personalizadorService.findPrecios();
   }
 
+  @Patch('precio')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Rol.ADMINISTRADOR)
+  updatePrecioFijo(@Body() dto: UpdatePrecioPersonalizadoDto) {
+    return this.personalizadorService.updatePrecio(dto.precio);
+  }
+
   @Patch('precios/:talle')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Rol.ADMINISTRADOR)
-  updatePrecio(
+  async updatePrecio(
     @Param('talle', new ParseEnumPipe(Talle)) talle: Talle,
     @Body() dto: UpdatePrecioPersonalizadoDto,
   ) {
-    return this.personalizadorService.updatePrecio(talle, dto.precio);
+    const tarifa = await this.personalizadorService.updatePrecio(dto.precio);
+    return { talle, precio: tarifa.precio, updatedAt: tarifa.updatedAt };
   }
 }

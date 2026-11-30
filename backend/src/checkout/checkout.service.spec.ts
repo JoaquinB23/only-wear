@@ -20,7 +20,7 @@ describe('CheckoutService', () => {
     disenioPersonalizado: {
       findUnique: jest.fn(),
     },
-    precioPersonalizado: {
+    precioRemeraLisa: {
       findUnique: jest.fn(),
     },
     pedido: {
@@ -100,7 +100,7 @@ describe('CheckoutService', () => {
       talle: Talle.L,
       precio: new Prisma.Decimal(1),
     });
-    tx.precioPersonalizado.findUnique.mockResolvedValue({
+    tx.precioRemeraLisa.findUnique.mockResolvedValue({
       talle: Talle.L,
       precio: new Prisma.Decimal(27000),
     });
@@ -116,8 +116,8 @@ describe('CheckoutService', () => {
       ]),
     );
 
-    expect(tx.precioPersonalizado.findUnique).toHaveBeenCalledWith({
-      where: { talle: Talle.L },
+    expect(tx.precioRemeraLisa.findUnique).toHaveBeenCalledWith({
+      where: { id: 1 },
     });
     expect(tx.itemPedido.createMany).toHaveBeenCalledWith({
       data: [
@@ -139,7 +139,7 @@ describe('CheckoutService', () => {
       talle: Talle.L,
       precio: new Prisma.Decimal(1),
     });
-    tx.precioPersonalizado.findUnique.mockResolvedValue(null);
+    tx.precioRemeraLisa.findUnique.mockResolvedValue(null);
 
     await expect(
       service.crearPedido(

@@ -60,6 +60,12 @@ model TalleProducto {
 
 // Precio de venta de una remera personalizada según el talle (RN-01).
 // El servidor lo usa como única fuente de verdad al crear diseños y pedidos.
+model PrecioRemeraLisa {
+  id        Int      @id @default(1)
+  precio    Decimal  @db.Decimal(10, 2)
+  updatedAt DateTime @updatedAt
+}
+
 model PrecioPersonalizado {
   talle     Talle    @id
   precio    Decimal  @db.Decimal(10, 2)
@@ -76,7 +82,8 @@ model DisenioPersonalizado {
   posicionY   Float
   escala      Float
   talle       Talle
-  // Snapshot al crear el diseño. El checkout vuelve a leer PrecioPersonalizado
+  color       String?  // Los diseños anteriores no registraban el color.
+  // Snapshot al crear el diseño. El checkout vuelve a leer PrecioRemeraLisa
   // para que el precio cobrado sea siempre el vigente en el servidor.
   precio      Decimal  @db.Decimal(10, 2)
   createdAt   DateTime @default(now())

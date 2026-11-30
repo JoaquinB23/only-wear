@@ -78,8 +78,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="ow-admin">
       <aside className="ow-admin-sidebar">
         <Link href="/admin" className="ow-admin-brand">
-          <span className="ow-brand-mark">ow</span>
-          <span>Only Wear<span className="ow-brand-caption">STUDIO</span></span>
+          <img className="ow-wordmark" src="/img/only-wear-marca.webp" alt="Only Wear" />
         </Link>
 
         <div className="ow-admin-nav-label">GESTIÓN</div>

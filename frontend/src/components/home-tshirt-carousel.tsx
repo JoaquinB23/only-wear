@@ -102,9 +102,8 @@ export function HomeTshirtCarousel({ products }: HomeTshirtCarouselProps) {
             <button type="button" onClick={showNext} aria-label="Imagen siguiente"><ArrowRight size={17} /></button>
           </div>
         </div>
-        <img className="ow-home-carousel-logo" src="/images/only-wear-logo.png" alt="Only Wear" />
+        <img className="ow-home-carousel-logo" src="/img/only-wear-marca.webp" alt="Only Wear" />
       </div>
-      <div className="ow-home-visual-caption"><span>ALGODÓN · DISEÑO · ACTITUD</span><span>EST. 2026</span></div>
     </div>
   );
 }

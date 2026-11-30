@@ -116,7 +116,7 @@ export function SiteCart() {
           >
             <div className="ow-cart-heading">
               <div>
-                <span className="ow-eyebrow ow-eyebrow-dark">ONLY WEAR · A MEDIDA</span>
+                <span className="ow-eyebrow ow-eyebrow-dark">ONLY WEAR</span>
                 <h2 id="ow-cart-title">Tu carrito</h2>
               </div>
               <button
@@ -132,10 +132,10 @@ export function SiteCart() {
             {items.length === 0 ? (
               <div className="ow-cart-empty">
                 <ShoppingBag size={30} strokeWidth={1.3} />
-                <h3>Tu próximo diseño empieza acá.</h3>
+                <h3>Tu carrito está vacío.</h3>
                 <p>Elegí una prenda del catálogo o personalizá una remera.</p>
                 <button type="button" onClick={closeCart}>
-                  Seguir explorando <ArrowRight size={15} />
+                  Seguir comprando <ArrowRight size={15} />
                 </button>
               </div>
             ) : (

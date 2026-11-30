@@ -15,7 +15,6 @@ import type {
   Producto,
   RegisterDto,
   SetProductVisibilityDto,
-  Talle,
   TalleProducto,
   UpdateCatalogDto,
   UpdateOrderStatusDto,
@@ -151,6 +150,14 @@ export class ApiService {
     return this.request<Producto[]>("/catalog/admin");
   }
 
+  async sugerirDescripcion(nombre: string, notas: string, signal: AbortSignal): Promise<{ descripcion: string }> {
+    return this.request("/catalog/admin/sugerir-descripcion", {
+      method: "POST",
+      body: JSON.stringify({ nombre, notas }),
+      signal,
+    });
+  }
+
   async createProducto(dto: CreateCatalogDto): Promise<Producto> {
     return this.request<Producto>("/catalog", {
       method: "POST",
@@ -208,10 +215,9 @@ export class ApiService {
   }
 
   async updatePrecioPersonalizado(
-    talle: Talle,
     precio: number,
-  ): Promise<PrecioPersonalizado> {
-    return this.request<PrecioPersonalizado>(`/personalizador/precios/${talle}`, {
+  ): Promise<{ precio: string | number }> {
+    return this.request<{ precio: string | number }>("/personalizador/precio", {
       method: "PATCH",
       body: JSON.stringify({ precio }),
     });

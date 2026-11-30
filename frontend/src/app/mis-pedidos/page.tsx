@@ -217,7 +217,7 @@ export default function MisPedidosPage() {
                             />
                             <div>
                               <small className="ow-order-item-meta">
-                                Talle {item.disenioPersonalizado.talle} · {formatARS(Number(item.precioUnitario))} c/u
+                                Talle {item.disenioPersonalizado.talle} · {item.disenioPersonalizado.color ? `Color ${item.disenioPersonalizado.color}` : "Color sin registrar"} · {formatARS(Number(item.precioUnitario))} c/u
                               </small>
                               <small className="ow-order-item-meta">
                                 X {Math.round(item.disenioPersonalizado.posicionX)}% · Y{" "}

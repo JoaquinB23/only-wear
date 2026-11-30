@@ -75,13 +75,13 @@ export class CheckoutService {
           }
 
           // El precio del diseño es solo un snapshot: el cobro usa la tabla
-          // vigente de precios por talle (fuente de verdad del servidor).
-          const precio = await tx.precioPersonalizado.findUnique({
-            where: { talle: diseno.talle },
+          // vigente de la remera lisa (fuente de verdad del servidor).
+          const precio = await tx.precioRemeraLisa.findUnique({
+            where: { id: 1 },
           });
           if (!precio) {
             throw new BadRequestException(
-              `No hay precio configurado para el talle ${diseno.talle}.`,
+              `No hay precio configurado para la remera lisa.`,
             );
           }
 

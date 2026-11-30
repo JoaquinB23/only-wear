@@ -14,18 +14,18 @@ export class DiseniosService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Crea el diseño con el precio vigente del talle. El cliente nunca manda
-   * el precio: se lee de PrecioPersonalizado (fuente de verdad del servidor).
+   * Crea el diseño con el precio fijo vigente. El cliente nunca manda
+   * el precio: se lee de PrecioRemeraLisa (fuente de verdad del servidor).
    */
   async create(usuarioId: string, dto: CreateDisenioDto) {
     const imagenUrl = this.validarImagenUrl(dto.imagenUrl);
 
-    const precio = await this.prisma.precioPersonalizado.findUnique({
-      where: { talle: dto.talle },
+    const precio = await this.prisma.precioRemeraLisa.findUnique({
+      where: { id: 1 },
     });
     if (!precio) {
       throw new BadRequestException(
-        `No hay precio configurado para el talle ${dto.talle}.`,
+        `No hay precio configurado para la remera lisa.`,
       );
     }
 
@@ -37,6 +37,7 @@ export class DiseniosService {
         posicionY: dto.posicionY,
         escala: dto.escala,
         talle: dto.talle,
+        color: dto.color,
         precio: precio.precio,
       },
     });

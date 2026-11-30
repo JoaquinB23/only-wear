@@ -6,8 +6,8 @@
 **/out
 **/coverage
 **/*.log
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 backend
 docs

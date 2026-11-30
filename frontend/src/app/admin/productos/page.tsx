@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Check, Eye, EyeOff, ImagePlus, LoaderCircle, PackagePlus, Pencil, Plus, X } from "lucide-react";
+import { SugerenciaDescripcion } from "@/components/sugerencia-descripcion";
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
@@ -65,6 +66,7 @@ export default function AdminProductsPage() {
   }
 
   function openEditForm(product: Producto): void {
+    const firstSize = product.talles[0];
     setEditingProduct(product);
     setNotice("");
     setForm({
@@ -72,7 +74,8 @@ export default function AdminProductsPage() {
       description: product.descripcion ?? "",
       image: product.imagenUrl ?? "",
       sizes: product.talles.map((size) => size.talle).join(", "),
-      price: String(Math.min(...product.talles.map((size) => Number(size.precio)))),
+      price: firstSize && product.talles.every(size => Number(size.precio) === Number(firstSize.precio))
+        ? String(Number(firstSize.precio)) : "",
       stock: String(product.talles.reduce((sum, size) => sum + size.stock, 0)),
     });
     setIsFormOpen(true);
@@ -140,7 +143,9 @@ export default function AdminProductsPage() {
       talles: labels.map((talle, index) => ({
         talle,
         precio: price,
-        stock: Math.floor(stock / labels.length) + (index < stock % labels.length ? 1 : 0),
+        ...(editingProduct && stock === editingProduct.talles.reduce((sum, size) => sum + size.stock, 0)
+          ? {}
+          : { stock: Math.floor(stock / labels.length) + (index < stock % labels.length ? 1 : 0) }),
       })),
     };
 
@@ -226,12 +231,13 @@ export default function AdminProductsPage() {
             </div>
             <form onSubmit={(event) => void saveProduct(event)} className="ow-product-form">
               <label>Nombre<input required maxLength={160} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Remera Esencial" /></label>
-              <label>Descripción<textarea rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Contá qué hace especial a esta prenda" /></label>
+              <label>Descripción<textarea rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Ej. Verde oliva, estampa blanca en el pecho" /></label>
+              <SugerenciaDescripcion nombre={form.name} notas={form.description} aplicar={description => setForm(current => ({ ...current, description }))} />
               <label className="ow-image-upload">Imagen del producto<input required={!form.image} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void selectProductImage(event)} /><small>JPG, PNG o WebP · Máximo 10 MB · Se optimiza automáticamente</small></label>
               {form.image && <div className="ow-image-preview"><img src={form.image} alt="Vista previa del producto" /><button type="button" onClick={() => setForm({ ...form, image: "" })}>Cambiar imagen</button></div>}
               <div className="ow-form-two-col">
                 <label>Talles <small>Separados por coma: S, M, L, XL, XXL</small><input required value={form.sizes} onChange={(event) => setForm({ ...form, sizes: event.target.value })} placeholder="S, M, L" /></label>
-                <label>Precio por talle (ARS)<input required min="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="24900" /></label>
+                <label>Precio de la remera (ARS)<input required min="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="24900" /></label>
               </div>
               <label>Stock total<input required min="0" type="number" value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} placeholder="8" /></label>
               <div className="ow-form-note"><ImagePlus size={15} /> La foto, el producto, sus talles y el stock se guardan en PostgreSQL.</div>

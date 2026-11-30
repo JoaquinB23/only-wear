@@ -99,6 +99,10 @@ export class PaymentsService {
 
     const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:3000';
     const apiPublicUrl = process.env.API_PUBLIC_URL; // solo hace falta para recibir el webhook
+    const destino = new URL("/checkout/resultado", frontendUrl);
+    const retorno = destino.protocol === "http:" && apiPublicUrl?.startsWith("https://")
+      ? new URL("/payments/retorno", apiPublicUrl) : destino;
+    retorno.searchParams.set("pedido", pedido.id);
     const desde = new Date();
     const hasta = new Date(desde.getTime() + this.ttlMinutos * 60_000);
 
@@ -111,10 +115,11 @@ export class PaymentsService {
           expires: true,
           expiration_date_from: desde.toISOString(),
           expiration_date_to: hasta.toISOString(),
+          ...(retorno.protocol === "https:" && { auto_return: "approved" as const }),
           back_urls: {
-            success: `${frontendUrl}/checkout/resultado`,
-            failure: `${frontendUrl}/checkout/resultado`,
-            pending: `${frontendUrl}/checkout/resultado`,
+            success: retorno.href,
+            failure: retorno.href,
+            pending: retorno.href,
           },
           ...(apiPublicUrl ? { notification_url: `${apiPublicUrl}/payments/webhook` } : {}),
         },

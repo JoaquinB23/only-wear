@@ -43,7 +43,7 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
         <div className="ow-header-inner">
           <div className="ow-header-row">
             <Link href="/" className="ow-brand">
-              Only Wear
+              <img className="ow-wordmark" src="/img/only-wear-marca.webp" alt="Only Wear" />
             </Link>
 
             <nav className="ow-main-nav">
@@ -152,9 +152,6 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
       <footer className="ow-footer">
         <div className="ow-footer-inner">
           <div>
-            <Link href="/catalogo" className="ow-footer-brand">
-              Only Wear
-            </Link>
             <p>
               © {new Date().getFullYear()} Only Wear. Todos los derechos
               reservados.

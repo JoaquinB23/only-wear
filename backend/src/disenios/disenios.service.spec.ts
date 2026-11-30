@@ -11,7 +11,7 @@ import { DiseniosService } from './disenios.service';
 
 describe('DiseniosService', () => {
   const prisma = {
-    precioPersonalizado: { findUnique: jest.fn() },
+    precioRemeraLisa: { findUnique: jest.fn() },
     disenioPersonalizado: { create: jest.fn(), findUnique: jest.fn() },
   };
   let service: DiseniosService;
@@ -50,7 +50,7 @@ describe('DiseniosService', () => {
   const envOriginal = { cloudinary: process.env.CLOUDINARY_URL };
 
   it('creates a design with the server-side price for the size', async () => {
-    prisma.precioPersonalizado.findUnique.mockResolvedValue({
+    prisma.precioRemeraLisa.findUnique.mockResolvedValue({
       talle: Talle.M,
       precio: 24900,
     });
@@ -58,8 +58,8 @@ describe('DiseniosService', () => {
 
     await service.create('usuario-1', dto);
 
-    expect(prisma.precioPersonalizado.findUnique).toHaveBeenCalledWith({
-      where: { talle: Talle.M },
+    expect(prisma.precioRemeraLisa.findUnique).toHaveBeenCalledWith({
+      where: { id: 1 },
     });
     expect(prisma.disenioPersonalizado.create).toHaveBeenCalledWith({
       data: {
@@ -75,7 +75,7 @@ describe('DiseniosService', () => {
   });
 
   it('rejects a size without a configured price', async () => {
-    prisma.precioPersonalizado.findUnique.mockResolvedValue(null);
+    prisma.precioRemeraLisa.findUnique.mockResolvedValue(null);
 
     await expect(service.create('usuario-1', dto)).rejects.toBeInstanceOf(
       BadRequestException,
@@ -91,12 +91,12 @@ describe('DiseniosService', () => {
     await expect(
       service.create('usuario-1', { ...dto, imagenUrl }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.precioPersonalizado.findUnique).not.toHaveBeenCalled();
+    expect(prisma.precioRemeraLisa.findUnique).not.toHaveBeenCalled();
   });
 
   it('accepts a URL from the configured Cloudinary account', async () => {
     process.env.CLOUDINARY_URL = 'cloudinary://key:secret@demo';
-    prisma.precioPersonalizado.findUnique.mockResolvedValue({
+    prisma.precioRemeraLisa.findUnique.mockResolvedValue({
       talle: Talle.M,
       precio: 24900,
     });

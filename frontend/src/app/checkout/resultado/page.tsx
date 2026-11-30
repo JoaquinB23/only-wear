@@ -8,6 +8,8 @@ import type { EstadoPedido } from "@/types";
 
 type ResultState =
   | { kind: "loading" }
+  | { kind: "login"; href: string }
+  | { kind: "rejected" }
   | { kind: "ok"; estado: EstadoPedido; estadoPago: string }
   | { kind: "pending"; estadoPago: string }
   | { kind: "cancelado"; estadoPago: string }
@@ -23,10 +25,11 @@ export default function CheckoutResultPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("payment_id") ?? params.get("collection_id") ?? "";
-    const status = params.get("status") ?? params.get("collection_status") ?? "";
+    const pedido = params.get("pedido") ?? params.get("external_reference") ?? "";
+    const tienePago = /^\d+$/.test(id);
     setPaymentId(id);
 
-    if (!id) {
+    if (!tienePago && !pedido) {
       setResult({
         kind: "error",
         message: "No recibimos el identificador del pago de Mercado Pago.",
@@ -36,8 +39,8 @@ export default function CheckoutResultPage() {
 
     if (!getToken()) {
       setResult({
-        kind: "error",
-        message: "Iniciá sesión para sincronizar el estado del pago con tu pedido.",
+        kind: "login",
+        href: "/login?next=" + encodeURIComponent(window.location.pathname + window.location.search),
       });
       return;
     }
@@ -45,14 +48,20 @@ export default function CheckoutResultPage() {
     let isCurrent = true;
     async function sync(): Promise<void> {
       try {
-        const synced = await apiService.syncPayment(id);
+        const synced = tienePago ? await apiService.syncPayment(id) : {
+          estado: (await apiService.getPedido(pedido)).estado, estadoPago: "",
+        };
         if (!isCurrent) return;
         if (ESTADOS_PAGADOS.includes(synced.estado)) {
           setResult({ kind: "ok", estado: synced.estado, estadoPago: synced.estadoPago });
         } else if (synced.estado === "CANCELADO") {
           setResult({ kind: "cancelado", estadoPago: synced.estadoPago });
+        } else if (synced.estadoPago === "rejected") {
+          setResult({ kind: "rejected" });
+        } else if (synced.estadoPago === "approved") {
+          setResult({ kind: "error", message: "El pago requiere revisión. Consultá el estado de tu pedido." });
         } else {
-          setResult({ kind: "pending", estadoPago: status || synced.estadoPago });
+          setResult({ kind: "pending", estadoPago: synced.estadoPago });
         }
       } catch (error) {
         if (!isCurrent) return;
@@ -80,6 +89,9 @@ export default function CheckoutResultPage() {
           </>
         )}
 
+        {result.kind === "login" && <><h1>Ingresá para ver tu pedido</h1><Link className="ow-primary-button" href={result.href}>Ingresar</Link></>}
+        {result.kind === "rejected" && <><h1>Pago rechazado</h1><p>Podés reintentar el pago desde Mis pedidos.</p></>}
+
         {result.kind === "ok" && (
           <>
             <span className="ow-checkout-success-icon"><Check size={26} /></span>
@@ -93,8 +105,7 @@ export default function CheckoutResultPage() {
             <span className="ow-checkout-success-icon"><Clock3 size={26} /></span>
             <h1>Pago pendiente.</h1>
             <p>
-              Mercado Pago informó el estado <strong>{result.estadoPago}</strong>. Cuando se
-              acredite, el pedido se actualizará automáticamente.
+              {result.estadoPago ? "El pago está en procesamiento." : "Tu pedido está pendiente de pago."} Cuando se acredite, el pedido se actualizará automáticamente.
             </p>
           </>
         )}
@@ -126,6 +137,7 @@ export default function CheckoutResultPage() {
         )}
 
         <div className="ow-auth-actions">
+          <Link href="/mis-pedidos" className="ow-outline-button">Mis pedidos</Link>
           <Link href="/catalogo" className="ow-primary-button">
             Volver al catálogo <ArrowRight size={16} />
           </Link>

@@ -22,10 +22,20 @@ import { SetProductVisibilityDto } from './dto/set-product-visibility.dto';
 import { UpdateCatalogDto } from './dto/update-catalog.dto';
 import { UpdateTalleProductoDto } from './dto/update-talle-producto.dto';
 
+import { SugerirDescripcionDto } from './dto/sugerir-descripcion.dto';
+import { sugerirDescripcion } from './sugerir-descripcion';
+
 @Controller('catalog')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class CatalogController {
   constructor(private readonly catalogService: CatalogService) {}
+
+  @Post('admin/sugerir-descripcion')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Rol.ADMINISTRADOR)
+  sugerir(@Body() dto: SugerirDescripcionDto) {
+    return sugerirDescripcion(dto);
+  }
 
   @Get('admin')
   @UseGuards(JwtAuthGuard, RolesGuard)

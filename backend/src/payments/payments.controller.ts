@@ -7,6 +7,7 @@ import {
   Post,
   Query,
   Req,
+  Redirect,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -33,6 +34,16 @@ export class PaymentsController {
     @Body() dto: CreatePreferenceDto,
   ) {
     return this.paymentsService.crearPreferencia(req.user.userId, dto.pedidoId);
+  }
+
+  @Get('retorno')
+  @Redirect()
+  retornar(@Query() query: Record<string, unknown>) {
+    const destino = new URL('/checkout/resultado', process.env.FRONTEND_URL ?? 'http://localhost:3000');
+    for (const key of ['pedido', 'payment_id', 'collection_id']) {
+      if (typeof query[key] === 'string') destino.searchParams.set(key, query[key]);
+    }
+    return { url: destino.href, statusCode: 302 };
   }
 
   // Lo llama Mercado Pago (sin JWT). Acepta el formato del body y el de query string.

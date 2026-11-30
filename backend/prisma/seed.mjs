@@ -50,25 +50,7 @@ try {
     'Si el usuario ya existía, se conservó su contraseña original. Si es nuevo, usá ADMIN_PASSWORD.',
   );
 
-  // Precios por defecto para remeras personalizadas (RN-01). El seed no pisa
-  // valores que el administrador ya haya cambiado desde el panel.
-  const preciosPersonalizados = [
-    { talle: 'S', precio: 24900 },
-    { talle: 'M', precio: 24900 },
-    { talle: 'L', precio: 25900 },
-    { talle: 'XL', precio: 27900 },
-    { talle: 'XXL', precio: 29900 },
-  ];
-
-  for (const { talle, precio } of preciosPersonalizados) {
-    await prisma.precioPersonalizado.upsert({
-      where: { talle },
-      update: {},
-      create: { talle, precio },
-    });
-  }
-
-  console.log('Precios de personalización listos (S, M, L, XL, XXL).');
+  // El administrador configura el precio de la remera lisa desde el panel.
 } finally {
   await prisma.$disconnect();
 }

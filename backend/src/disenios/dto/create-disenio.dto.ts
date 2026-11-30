@@ -1,6 +1,8 @@
 import { Talle } from '@prisma/client';
 import {
   IsEnum,
+  IsIn,
+  IsOptional,
   IsNumber,
   IsString,
   Max,
@@ -29,6 +31,10 @@ export class CreateDisenioDto {
   @Min(0.5)
   @Max(1.5)
   escala: number;
+
+  @IsOptional()
+  @IsIn(['Tiza', 'Gris humo', 'Negro'])
+  color?: string;
 
   @IsEnum(Talle)
   talle: Talle;

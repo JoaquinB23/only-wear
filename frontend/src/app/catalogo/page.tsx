@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowRight, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { apiService } from "@/services/api";
 import { toStoreProduct, type CatalogProduct } from "@/lib/catalog-products";
 import { formatARS } from "@/components/admin-shell";
@@ -79,28 +79,23 @@ export default function CatalogPage() {
     <div className="ow-store">
       <section className="ow-hero">
         <div className="ow-hero-copy">
-          <span className="ow-eyebrow"><Sparkles size={14} /> NUEVA TEMPORADA · 2026</span>
-          <h1>Vestite como<br />te sentís.</h1>
-          <p>Prendas honestas, diseño que perdura.<br className="ow-desktop-break" /> Encontrá tu próximo favorito.</p>
-          <a href="#productos" className="ow-hero-button">Explorar colección <ArrowRight size={17} /></a>
-          <span className="ow-hero-footnote">DISEÑADO PARA ACOMPAÑARTE</span>
+          <span className="ow-eyebrow">RESISTENCIA, CHACO</span>
+          <h1>Remeras<br />de feria.</h1>
+          <p>Elegí tu remera y consultá qué talles están disponibles.</p>
+          <a href="#productos" className="ow-hero-button">Ver remeras <ArrowRight size={17} /></a>
         </div>
         <div className="ow-hero-image">
           <img
             src="/img/catalog-green.png"
             alt="Colección de remeras Only Wear"
           />
-          <div className="ow-hero-image-label"><span>01 / 04</span><span>CAPAS PARA CADA DÍA</span></div>
-          <div className="ow-hero-roundel">HECHO<br />PARA<br /><strong>VOS</strong></div>
         </div>
       </section>
 
       <section className="ow-collection-intro" id="productos">
         <div>
-          <span className="ow-eyebrow ow-eyebrow-dark">LA COLECCIÓN</span>
-          <h2>Menos, pero mejor.</h2>
+          <h2>Catálogo</h2>
         </div>
-        <p>Clásicos cotidianos y piezas para destacar.<br />Encontrá prendas que se quedan con vos.</p>
       </section>
 
       <section className="ow-catalog-layout">
@@ -209,7 +204,6 @@ export default function CatalogPage() {
                   <article className="ow-product-card" key={product.id}>
                     <Link href={`/catalogo/${product.id}`} className="ow-product-image">
                       <img src={product.image} alt={product.name} loading={index > 2 ? "lazy" : "eager"} />
-                      {index === 0 && <span className="ow-product-tag">MÁS ELEGIDO</span>}
                       <span className="ow-product-view">Ver prenda <ArrowRight size={15} /></span>
                     </Link>
                     <div className="ow-product-info">
@@ -231,7 +225,6 @@ export default function CatalogPage() {
           )}
         </div>
       </section>
-      <div className="ow-bottom-note">HECHO CON INTENCIÓN <span>·</span> ONLY WEAR, BUENOS AIRES</div>
     </div>
   );
 }

@@ -1,195 +1,63 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Check, LoaderCircle, RefreshCw, Save, Sparkles, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
-import { errorMessage } from "@/lib/api-errors";
 import { apiService } from "@/services/api";
-import type { PrecioPersonalizado, Talle } from "@/types";
-
-const talles: Talle[] = ["S", "M", "L", "XL", "XXL"];
+import { errorMessage } from "@/lib/api-errors";
 
 export default function AdminPersonalizadorPage() {
-  const [precios, setPrecios] = useState<PrecioPersonalizado[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [isLoading, setIsLoading] = useState(true);
-  const [savingTalle, setSavingTalle] = useState<Talle | null>(null);
-  const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState("");
   const { user } = useAuth();
-  const isAdmin = user?.rol === "ADMINISTRADOR";
-
-  const reloadPrecios = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError("");
-    try {
-      const data = await apiService.getPreciosPersonalizador();
-      setPrecios(data);
-      setDrafts(
-        Object.fromEntries(
-          data.map((precio) => [precio.talle, String(Number(precio.precio))]),
-        ),
-      );
-    } catch (error) {
-      setLoadError(`No se pudieron cargar los precios. ${errorMessage(error)}`);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
+  const [draft, setDraft] = useState("");
+  const [current, setCurrent] = useState<number | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!isAdmin) return;
-    void reloadPrecios();
-  }, [isAdmin, reloadPrecios]);
+    if (user?.rol !== "ADMINISTRADOR") return;
+    let active = true;
+    setBusy(true);
+    setError("");
+    apiService.getPreciosPersonalizador().then(data => {
+      if (!active) return;
+      const price = data[0] ? Number(data[0].precio) : null;
+      setCurrent(price);
+      setDraft(price?.toString() ?? "");
+    }).catch(err => {
+      if (active) setError(errorMessage(err));
+    }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [user?.rol, attempt]);
 
-  async function savePrecio(talle: Talle): Promise<void> {
-    const raw = drafts[talle];
-    const precio = Number(raw);
-
-    if (!Number.isFinite(precio) || precio <= 0) {
-      setNotice("El precio debe ser un número mayor a cero.");
-      return;
-    }
-
-    setSavingTalle(talle);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
     setNotice("");
     try {
-      const updated = await apiService.updatePrecioPersonalizado(talle, precio);
-      setPrecios((current) => {
-        const exists = current.some((item) => item.talle === updated.talle);
-        return exists
-          ? current.map((item) =>
-              item.talle === updated.talle ? updated : item,
-            )
-          : [...current, updated];
-      });
-      setDrafts((current) => ({
-        ...current,
-        [talle]: String(Number(updated.precio)),
-      }));
-      setNotice(`Precio del talle ${talle} actualizado a ${formatARS(Number(updated.precio))}.`);
-    } catch (error) {
-      setNotice(`No se pudo guardar el precio del talle ${talle}. ${errorMessage(error)}`);
+      const saved = await apiService.updatePrecioPersonalizado(Number(draft));
+      setCurrent(Number(saved.precio));
+      setNotice("Precio actualizado.");
+    } catch (err) {
+      setNotice("No pudimos guardar el precio. " + errorMessage(err));
     } finally {
-      setSavingTalle(null);
+      setBusy(false);
     }
   }
 
-  return (
-    <AdminShell>
-      <div className="ow-admin-page-heading">
-        <div>
-          <span className="ow-eyebrow ow-eyebrow-dark">
-            <Sparkles size={13} /> PERSONALIZADOR
-          </span>
-          <h1>Precios personalizados</h1>
-          <p>El precio por talle que se cobra al confirmar un diseño personalizado.</p>
-        </div>
-        <button
-          type="button"
-          className="ow-outline-button"
-          onClick={() => void reloadPrecios()}
-          disabled={isLoading}
-        >
-          <RefreshCw size={16} /> Actualizar
-        </button>
-      </div>
-
-      <div className="ow-live-banner">
-        <span className="ow-live-banner-dot" />
-        <span>
-          El servidor usa esta tabla como fuente de verdad: el precio se recalcula al crear
-          el diseño y otra vez al confirmar el pedido.
-        </span>
-      </div>
-
-      {notice && (
-        <div className="ow-notice" role="status">
-          <Check size={17} />
-          {notice}
-          <button type="button" onClick={() => setNotice("")} aria-label="Cerrar aviso">
-            <X size={16} />
-          </button>
-        </div>
-      )}
-      {loadError && (
-        <div className="ow-notice ow-error-notice" role="alert">
-          {loadError}
-          <button type="button" onClick={() => void reloadPrecios()}>
-            Reintentar
-          </button>
-        </div>
-      )}
-
-      {isLoading ? (
-        <div className="ow-products-loading">
-          <LoaderCircle className="ow-spin" size={20} /> Cargando precios...
-        </div>
-      ) : (
-        <div className="ow-admin-panel">
-          <div className="ow-table-toolbar">
-            <div>
-              <strong>{precios.length} talles configurados</strong>
-              <span> · se guardan en PostgreSQL</span>
-            </div>
-          </div>
-          <div className="ow-price-admin-list">
-            {talles.map((talle) => {
-              const current = precios.find((item) => item.talle === talle);
-              const draft = drafts[talle] ?? "";
-              const changed = current ? Number(draft) !== Number(current.precio) : true;
-              const isSaving = savingTalle === talle;
-
-              return (
-                <article className="ow-price-admin-row" key={talle}>
-                  <div className="ow-price-admin-size">
-                    <span>TALLE</span>
-                    <strong>{talle}</strong>
-                  </div>
-                  <div className="ow-price-admin-current">
-                    <span>PRECIO VIGENTE</span>
-                    <strong>
-                      {current ? formatARS(Number(current.precio)) : "Sin configurar"}
-                    </strong>
-                  </div>
-                  <label className="ow-price-admin-input">
-                    <span>Nuevo precio (ARS)</span>
-                    <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={draft}
-                      onChange={(event) =>
-                        setDrafts((prev) => ({ ...prev, [talle]: event.target.value }))
-                      }
-                      placeholder="24900"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="ow-primary-button"
-                    disabled={isSaving || !changed}
-                    onClick={() => void savePrecio(talle)}
-                  >
-                    {isSaving ? (
-                      <LoaderCircle className="ow-spin" size={16} />
-                    ) : (
-                      <Save size={16} />
-                    )}
-                    {isSaving ? "Guardando..." : "Guardar"}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <p className="ow-admin-disclaimer">
-        Si un talle no tiene precio configurado, el personalizador y el checkout lo rechazan
-        hasta que lo definas acá.
-      </p>
-    </AdminShell>
-  );
+  return <AdminShell>
+    <div className="ow-admin-page-heading"><div>
+      <h1>Precio de la remera personalizada</h1>
+      <p>La remera lisa tiene el mismo precio para todos los talles, colores y diseños.</p>
+    </div></div>
+    {error ? <div role="alert">{error} <button onClick={() => setAttempt(attempt + 1)}>Reintentar</button></div> :
+      <form className="ow-admin-panel" onSubmit={save}>
+        <p>{busy ? "Procesando..." : current === null ? "Precio pendiente de configuración" : "Precio vigente: " + formatARS(current)}</p>
+        <label className="ow-price-admin-input">Precio fijo (ARS)
+          <input required type="number" min="0.01" step="0.01" max="9999999.99" value={draft} onChange={event => setDraft(event.target.value)} />
+        </label>
+        <button className="ow-primary-button" disabled={busy || !draft || Number(draft) === current}>Guardar precio</button>
+      </form>}
+    {notice && <p role="status">{notice}</p>}
+  </AdminShell>;
 }

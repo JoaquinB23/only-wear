@@ -25,12 +25,12 @@ Only Wear es una aplicación web para personalizar remeras y administrar un cat�
 - Consulta del catálogo público y de sus variantes por talle.
 - Administración del catálogo mediante operaciones para crear, editar, ocultar y consultar productos, además de administrar talles, precios y stock.
 - Personalizador 2D: carga de PNG/JPEG/WebP de hasta 5 MB, posición y escala con Pointer Events, y guardado del diseño en el servidor.
-- Precio de remera personalizada por talle (`PrecioPersonalizado`). El servidor fija el precio al crear el diseño y lo vuelve a leer al confirmar el pedido; el cliente nunca envía el precio.
-- Checkout autenticado que acepta ítems de catálogo y personalizados en el mismo pedido, valida stock y calcula el precio en el servidor. Aplica RN-01 (precio por talle), RN-02 (efectivo solo en Resistencia) y RN-03 (envío en el día solo en Resistencia). La comparación de localidad ignora mayúsculas, tildes y espacios de más.
+- Precio fijo de la remera lisa personalizada (`PrecioRemeraLisa`). El servidor fija el precio al crear el diseño y lo vuelve a leer al confirmar el pedido; el cliente nunca envía el precio.
+- Checkout autenticado que acepta ítems de catálogo y personalizados en el mismo pedido, valida stock y calcula el precio en el servidor. Aplica la regla vigente de precio fijo, RN-02 (efectivo solo en Resistencia) y RN-03 (envío en el día solo en Resistencia). La comparación de localidad ignora mayúsculas, tildes y espacios de más.
 - Pedidos: el cliente ve los suyos en `GET /orders/mine`; el administrador lista todos, filtra por estado y actualiza el estado con validación de transiciones (RN-04: no se pasa a `ENVIADO` sin `PAGADO` o `EN_PRODUCCION`). El detalle incluye el producto/talle y la imagen y parámetros del diseño personalizado.
 - Cancelación de pedidos `PENDIENTES` con `POST /orders/:id/cancel`: pasa el pedido a `CANCELADO` y devuelve el stock de los ítems de catálogo en una transacción.
 - Pagos con Mercado Pago: preferencia de Checkout Pro con vencimiento configurable, webhook idempotente y sincronización manual del pago. Si no se puede crear la preferencia, el pedido huérfano se cancela y libera el stock.
-- Panel de administración de precios del personalizador por talle.
+- Panel de administración del precio fijo del personalizador.
 - Carrito persistente: Zustand `persist` con `version: 1` y `migrate`, `localStorage` protegido con fallback en memoria y contador renderizado después de montar. Al cargar se revalidan existencia, stock y precio contra la API; si cambia algo se avisa y se actualiza el carrito, y si la red falla el carrito se conserva. Se vacía al confirmar el pedido, no al cerrar sesión.
 - Home con datos reales de `GET /catalog`: destacados = productos visibles con stock, máximo tres, con estados de carga, error y catálogo vacío. Las imágenes remotas de Unsplash se reemplazaron por archivos locales y las del catálogo.
 - Escala del personalizador limitada a 50 %–150 % en la UI, alineada con el DTO del backend y con HU4.
@@ -161,7 +161,7 @@ npm run db:seed
 
 - Si el email no existe, crea el usuario con rol `ADMINISTRADOR` y la contraseña indicada.
 - Si el email ya existe, solo lo promueve a `ADMINISTRADOR` y conserva su contraseña original.
-- El seed también crea los precios de personalización por defecto (S, M, L, XL, XXL) sin pisar los valores que ya haya cambiado el administrador.
+- Configurá el precio fijo desde /admin/personalizador. Si los importes anteriores eran distintos, la migración espera a que el administrador elija uno.
 - `ADMIN_PASSWORD` debe ser una contraseña propia de al menos 12 caracteres; el seed rechaza placeholders y contraseñas de ejemplo.
 
 Después podés iniciar sesión en <http://localhost:3002/login> y entrar al panel en `/admin`. Un usuario `CLIENTE` que intente abrir `/admin` es redirigido al login con un mensaje de permisos.
@@ -211,10 +211,11 @@ Las rutas `GET /catalog/admin`, `GET /catalog/admin/:id` y todas las de escritur
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `GET` | `/personalizador/precios` | Público. Lista el precio vigente de cada talle. |
-| `PATCH` | `/personalizador/precios/:talle` | Solo administrador. Actualiza el precio de un talle. |
+| `GET` | `/personalizador/precios` | Público. Devuelve el mismo importe para los cinco talles o una lista vacía hasta configurarlo. |
+| `PATCH` | `/personalizador/precio` | Solo administrador. Define el precio fijo en ARS. |
+| `PATCH` | `/personalizador/precios/:talle` | Compatibilidad. Actualiza el precio fijo para todos los talles. |
 | `POST` | `/uploads` | Requiere JWT. Recibe `multipart/form-data` con el campo `file` (PNG, JPEG o WebP, máximo 5 MB). Devuelve `{ url, provider }`. |
-| `POST` | `/disenios` | Requiere JWT. Crea un diseño con `imagenUrl`, `posicionX`, `posicionY`, `escala` y `talle`. El precio sale de `PrecioPersonalizado`. |
+| `POST` | `/disenios` | Requiere JWT. Crea un diseño con `imagenUrl`, `posicionX`, `posicionY`, `escala` y `talle`. El precio sale de `PrecioRemeraLisa`. |
 | `GET` | `/disenios/:id` | Requiere JWT. Devuelve el diseño si pertenece al usuario o si quien consulta es administrador. |
 
 Las posiciones se expresan en porcentaje (0 a 100) y la escala entre `0.5` y `1.5` (50 % a 150 %). `POST /disenios` acepta una ruta local `/uploads/<uuid>.<ext>` o una URL HTTPS del cloud name configurado en `CLOUDINARY_URL`. Las cargas verifican la firma real del archivo además del MIME declarado.
@@ -242,7 +243,7 @@ Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO`, `ENT
 | `POST` | `/payments/webhook` | Notificación de Mercado Pago (sin JWT). Responde `200` al instante y procesa en segundo plano. |
 | `GET` | `/payments/sync?paymentId=...` | Sincroniza el estado de un pago con el pedido. |
 
-Un ítem `CATALOGO` debe enviar solo `talleProductoId`; un ítem `PERSONALIZADO`, solo `disenioPersonalizadoId`. El checkout vuelve a validar que el diseño pertenezca al usuario y recalcula el precio del talle desde `PrecioPersonalizado`, sin confiar en el precio guardado en el diseño.
+Un ítem `CATALOGO` debe enviar solo `talleProductoId`; un ítem `PERSONALIZADO`, solo `disenioPersonalizadoId`. El checkout vuelve a validar que el diseño pertenezca al usuario y recalcula el precio fijo desde `PrecioRemeraLisa`, sin confiar en el precio guardado en el diseño.
 
 #### Migración del personalizador
 
@@ -272,7 +273,7 @@ Los detalles de estados, errores y casos no cubiertos están en `docs/PEDIDOS-Y-
 - **Personalizador 2D con SVG + Pointer Events, no Fabric.js.** La vista previa se compone con una imagen de remera y una capa SVG; la posición se guarda en porcentajes y la escala entre 0.5 y 1.5. Esto evita una dependencia pesada de canvas, mantiene el estado en React y permite que el backend guarde parámetros reproducibles. Fabric.js quedó fuera del proyecto.
 - **Jest en backend y Vitest en frontend.** El backend usa Jest con mocks de Prisma y de los servicios externos. El frontend usa Vitest + jsdom para el carrito, la migración, la revalidación y los límites de escala. La validación end-to-end del flujo sigue siendo manual.
 - **Faltan tests end-to-end.** No hay una suite que levante API + base + navegador y recorra catálogo → personalizador → carrito → login → checkout → pedido en admin. La validación de ese flujo es manual por ahora.
-- **El servidor es la fuente de verdad del precio.** `DisenioPersonalizado.precio` es un snapshot; el checkout vuelve a leer `PrecioPersonalizado` para cobrar el valor vigente. El cliente nunca define el precio.
+- **El servidor es la fuente de verdad del precio.** `DisenioPersonalizado.precio` es un snapshot; el checkout vuelve a leer `PrecioRemeraLisa` para cobrar el valor vigente. El cliente nunca define el precio.
 - **Un solo archivo para la zona.** `shared/zona-cobertura.json` define localidades y nombre visible. Hoy solo incluye Resistencia; la decisión de sumar Barranqueras, Fontana o Puerto Vilelas es del dueño.
 - **CORS por lista.** `CORS_ORIGINS` acepta varios orígenes separados por coma; el compose mantiene el frontend en `3002`.
 - **Migraciones versionadas.** La estrategia oficial es `prisma migrate deploy`; `prisma db push` no se usa en Compose ni en los Dockerfiles.
@@ -298,7 +299,7 @@ Los comandos del backend se ejecutan desde `backend/`; los del frontend, desde `
 | --- | --- | --- |
 | Backend | `npm run start:dev` | Inicia NestJS en modo desarrollo con recarga. |
 | Backend | `npm run build` | Compila la API. |
-| Backend | `npm run db:seed` | Crea o promueve el administrador y carga los precios por defecto del personalizador. |
+| Backend | `npm run db:seed` | Crea o promueve el administrador. |
 | Backend | `npm run db:seed:demo` | Carga productos de demostración si todavía no existen; no se puede ejecutar en producción. |
 | Backend | `npm run cleanup:validation` | Borra datos de validación (`valida-*`, `escalada-*`, `fase1-*`). Acepta `-- --dry-run`; pide confirmación y se niega con `NODE_ENV=production`. |
 | Backend | `npm run perf:catalog` | Mide `GET /catalog` para HU1. Acepta `-- --runs 20 --warmup 3 --json`. |
@@ -310,3 +311,20 @@ Los comandos del backend se ejecutan desde `backend/`; los del frontend, desde `
 | Frontend | `npm run start` | Sirve la compilación de producción. |
 | Frontend | `npm test` | Ejecuta los tests del frontend con Vitest. |
 | Frontend | `npm run lint` | Ejecuta ESLint con `next/core-web-vitals`. |
+
+### Prueba de compra mixta en navegador
+
+Con la API local en 3001, la tienda en 3002, el admin del seed, la Remera Vintage DEMO con stock M y el precio fijo configurado, ejecutá desde la raíz en PowerShell:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = "msedge"
+node --env-file=.env frontend/scripts/compra-mixta.mjs
+```
+
+Usa Microsoft Edge instalado, registra un cliente de validación, arma el carrito desde la interfaz, comprueba el pedido en ambas vistas y cancela su propio pedido pendiente. Imprime los identificadores para el seguimiento. Conserva el historial de prueba en la base local.
+
+### Descripción de productos con Gemini
+
+En Administración → Productos, escribí el nombre y, si querés, algunas notas en Descripción. **Sugerir descripción con IA** envía esos dos campos desde la API a Gemini Flash-Lite. **Usar sugerencia** copia el borrador al formulario para editarlo. **Guardar producto** confirma el cambio.
+
+Para la API ejecutada con Node, configurá `GEMINI_API_KEY` en `backend/.env` y reiniciá Nest. La generación es opcional y el formulario admite carga manual aunque Gemini esté fuera de servicio.

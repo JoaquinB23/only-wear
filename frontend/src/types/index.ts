@@ -75,7 +75,10 @@ export interface PrecioPersonalizado {
   updatedAt: string;
 }
 
+export type ColorRemera = "Tiza" | "Gris humo" | "Negro";
+
 export interface DisenioPersonalizado {
+  color?: ColorRemera | null;
   id: string;
   usuarioId: string;
   imagenUrl: string;
@@ -88,6 +91,7 @@ export interface DisenioPersonalizado {
 }
 
 export interface CreateDisenioDto {
+  color: ColorRemera;
   imagenUrl: string;
   posicionX: number;
   posicionY: number;
