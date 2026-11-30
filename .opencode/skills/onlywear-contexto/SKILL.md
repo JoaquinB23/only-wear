@@ -72,6 +72,10 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 
 ## Estado actual
 
+- 30/11/2026 · El personalizador redondea las coordenadas del arrastre a dos decimales. La API explica cómo centrar la estampa ante una posición inválida. Prueba de regresión al 150 %, ambos builds aprobados y 147 tests aprobados. Cambio local sin commit, pendiente de publicación.
+
+- 30/11/2026 · Las destacadas se eligen desde Estudio → Productos y se excluyen del carrusel de inicio. El alta permite seleccionar talles con botones. Catálogo usa la foto vintage y la navegación señala la sección activa. Migración aplicada en PostgreSQL local, ambos builds aprobados, 121 tests de backend y 25 de frontend aprobados. Recorrido en Edge con API simulada. Sin commit. Pendiente publicar y aplicar la migración en Railway.
+
 - 29/11/2026 · Personalizador actualizado en `00e83bb`: molde frontal nuevo para tiza, gris humo y negro, muestras centradas y acción para quitar la estampa conservando talle y color. Pendiente revisión del PR hacia main.
 
 - 29/11/2026 · Documentación organizada en docs/presentacion. El equipo confirmó tienda en Vercel y catálogo público conectado a Railway. Pendientes de exposición en el índice. Cambio documental local, sin commit.
