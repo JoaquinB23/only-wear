@@ -165,8 +165,18 @@ export default function AdminProductsPage() {
 
   async function toggleFeatured(product: Producto) {
     try {
-      const updated = await apiService.updateProducto(product.id, { destacado: !product.destacado });
+      if (typeof product.destacado !== "boolean") {
+        setNotice("La API de la tienda todavía no admite destacadas. Actualizá el despliegue del backend y volvé a cargar el panel.");
+        return;
+      }
+      const destacado = !product.destacado;
+      const updated = await apiService.updateProducto(product.id, { destacado });
+      if (updated.destacado !== destacado) {
+        setNotice("La tienda no confirmó el cambio. Actualizá la lista de productos y volvé a intentar.");
+        return;
+      }
       setProducts(current => current.map(item => item.id === updated.id ? updated : item));
+      setNotice(destacado ? `Marcaste «${updated.nombre}» como destacada.` : `Quitaste «${updated.nombre}» de las destacadas.`);
     } catch (error) {
       setNotice(errorMessage(error, "No pudimos actualizar las destacadas."));
     }

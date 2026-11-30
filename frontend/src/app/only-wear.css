@@ -4555,7 +4555,7 @@ body:has(.ow-cart-overlay) { overflow: hidden; }
 @media (max-width: 640px) {
   .ow-wordmark { width: 101px; height: 46px; }
 }
-.ow-nav-link[aria-current], .ow-brand[aria-current] {
+.ow-nav-link[aria-current] {
   box-shadow: 0 2px var(--ow-accent);
 }
 
