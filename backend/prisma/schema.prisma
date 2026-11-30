@@ -32,6 +32,7 @@ model Producto {
   nombre      String
   descripcion String?
   imagenUrl   String?
+  destacado   Boolean         @default(false)
   visible     Boolean         @default(true) // RF-03/RF-16: ocultar sin borrar
   talles      TalleProducto[]
   createdAt   DateTime        @default(now())

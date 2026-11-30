@@ -36,6 +36,10 @@ export class CreateCatalogDto {
   visible?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  destacado?: boolean;
+
+  @IsOptional()
   @IsArray()
   @ArrayMaxSize(20)
   @ValidateNested({ each: true })

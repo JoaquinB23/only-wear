@@ -4555,3 +4555,28 @@ body:has(.ow-cart-overlay) { overflow: hidden; }
 @media (max-width: 640px) {
   .ow-wordmark { width: 101px; height: 46px; }
 }
+.ow-nav-link[aria-current], .ow-brand[aria-current] {
+  box-shadow: 0 2px var(--ow-accent);
+}
+
+.ow-size-picker {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.ow-size-picker button, .ow-featured-toggle {
+  color: var(--ow-ink);
+  background: var(--ow-surface);
+  border: 1px solid var(--ow-line);
+  cursor: pointer;
+  padding: 6px 9px;
+  margin: 3px 3px 0 0;
+}
+
+.ow-size-picker button[aria-pressed="true"], .ow-featured-toggle[aria-pressed="true"] {
+  border-color: var(--ow-accent);
+  color: var(--ow-accent);
+}
+
+.ow-featured-toggle { width: fit-content; }

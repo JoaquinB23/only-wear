@@ -45,17 +45,10 @@ export default function HomePage() {
     void loadFeatured();
   }, [loadFeatured]);
 
-  // Destacados = productos visibles con al menos un talle con stock.
-  const featured = useMemo(
-    () =>
-      products
-        .filter(
-          (product) =>
-            product.visible && product.talles.some((size) => size.stock > 0),
-        )
-        .slice(0, 3),
-    [products],
-  );
+  const available = useMemo(() => products.filter(product =>
+    product.visible && product.talles.some(size => size.stock > 0)), [products]);
+  const featured = available.filter(product => product.destacado);
+  const carousel = available.filter(product => !product.destacado).slice(0, 3);
 
   return (
     <div className="ow-home">
@@ -80,7 +73,7 @@ export default function HomePage() {
             </Link>
           </div>
         </div>
-        <HomeTshirtCarousel products={featured} />
+        <HomeTshirtCarousel products={carousel} />
       </section>
 
       <section className="ow-home-collection">
@@ -118,9 +111,9 @@ export default function HomePage() {
           </div>
         ) : featured.length === 0 ? (
           <div className="ow-empty-state">
-            <h3>Todavía no hay prendas publicadas.</h3>
+            <h3>Todavía no hay remeras destacadas.</h3>
             <p>
-              Cuando el catálogo tenga productos visibles con stock, van a aparecer acá.
+              Podés ver las prendas disponibles en el catálogo.
               Mientras tanto, podés personalizar una remera.
             </p>
             <Link href="/personalizador" className="ow-primary-button">
