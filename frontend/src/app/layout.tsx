@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { SiteCart } from "@/components/site-cart";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -24,6 +25,12 @@ export default function RootLayout({
 }
 
 function SiteFrame({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  function currentPage(href: string) {
+    if (pathname === href) return "page";
+    if (pathname.startsWith(href + "/")) return "location";
+    return undefined;
+  }
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const isAdmin = user?.rol === "ADMINISTRADOR";
@@ -42,26 +49,26 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
       <header className="ow-header">
         <div className="ow-header-inner">
           <div className="ow-header-row">
-            <Link href="/" className="ow-brand">
+            <Link href="/" aria-current={currentPage("/")} className="ow-brand">
               <img className="ow-wordmark" src="/img/only-wear-marca.webp" alt="Only Wear" />
             </Link>
 
             <nav className="ow-main-nav">
-              <Link href="/catalogo" className="ow-nav-link">
+              <Link href="/catalogo" aria-current={currentPage("/catalogo")} className="ow-nav-link">
                 Catálogo
               </Link>
-              <Link href="/personalizador" className="ow-nav-link">
+              <Link href="/personalizador" aria-current={currentPage("/personalizador")} className="ow-nav-link">
                 Personalizá
               </Link>
               {isAdmin && (
-                <Link href="/admin" className="ow-nav-link">
+                <Link href="/admin" aria-current={currentPage("/admin")} className="ow-nav-link">
                   Estudio
                 </Link>
               )}
               {!isLoading &&
                 (isAuthenticated ? (
                   <>
-                    <Link href="/mis-pedidos" className="ow-nav-link">
+                    <Link href="/mis-pedidos" aria-current={currentPage("/mis-pedidos")} className="ow-nav-link">
                       Mis pedidos
                     </Link>
                     <button
@@ -74,7 +81,7 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
                     </button>
                   </>
                 ) : (
-                  <Link href="/login" className="ow-nav-link">
+                  <Link href="/login" aria-current={currentPage("/login")} className="ow-nav-link">
                     Ingresar
                   </Link>
                 ))}
@@ -100,6 +107,7 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
               <nav>
                 <Link
                   href="/catalogo"
+                  aria-current={currentPage("/catalogo")}
                   className="ow-nav-link"
                   onClick={closeMenu}
                 >
@@ -107,13 +115,14 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
                 </Link>
                 <Link
                   href="/personalizador"
+                  aria-current={currentPage("/personalizador")}
                   className="ow-nav-link"
                   onClick={closeMenu}
                 >
                   Personalizá tu remera
                 </Link>
                 {isAdmin && (
-                  <Link href="/admin" className="ow-nav-link" onClick={closeMenu}>
+                  <Link href="/admin" aria-current={currentPage("/admin")} className="ow-nav-link" onClick={closeMenu}>
                     Estudio
                   </Link>
                 )}
@@ -122,6 +131,7 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
                     <>
                       <Link
                         href="/mis-pedidos"
+                        aria-current={currentPage("/mis-pedidos")}
                         className="ow-nav-link"
                         onClick={closeMenu}
                       >
@@ -137,7 +147,7 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
                       </button>
                     </>
                   ) : (
-                    <Link href="/login" className="ow-nav-link" onClick={closeMenu}>
+                    <Link href="/login" aria-current={currentPage("/login")} className="ow-nav-link" onClick={closeMenu}>
                       Ingresar
                     </Link>
                   ))}

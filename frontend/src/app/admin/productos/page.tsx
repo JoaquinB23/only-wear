@@ -13,7 +13,7 @@ interface ProductForm {
   name: string;
   description: string;
   image: string;
-  sizes: string;
+  sizes: string[];
   price: string;
   stock: string;
 }
@@ -22,12 +22,12 @@ const emptyForm: ProductForm = {
   name: "",
   description: "",
   image: "",
-  sizes: "S, M, L",
+  sizes: ["S", "M", "L"],
   price: "",
   stock: "8",
 };
 
-const availableSizes = new Set(["S", "M", "L", "XL", "XXL"]);
+const availableSizes = ["S", "M", "L", "XL", "XXL"];
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Producto[]>([]);
@@ -73,7 +73,7 @@ export default function AdminProductsPage() {
       name: product.nombre,
       description: product.descripcion ?? "",
       image: product.imagenUrl ?? "",
-      sizes: product.talles.map((size) => size.talle).join(", "),
+      sizes: product.talles.map((size) => size.talle),
       price: firstSize && product.talles.every(size => Number(size.precio) === Number(firstSize.precio))
         ? String(Number(firstSize.precio)) : "",
       stock: String(product.talles.reduce((sum, size) => sum + size.stock, 0)),
@@ -117,15 +117,9 @@ export default function AdminProductsPage() {
 
   async function saveProduct(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    const labels = Array.from(
-      new Set(form.sizes.split(",").map((size) => size.trim().toUpperCase()).filter(Boolean)),
-    );
+    const labels = form.sizes;
     const price = Number(form.price);
     const stock = Number(form.stock);
-    if (labels.some((label) => !availableSizes.has(label))) {
-      setNotice("Usá talles válidos: S, M, L, XL o XXL.");
-      return;
-    }
     if (!labels.length || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
       setNotice("Revisá los talles, el precio y el stock antes de guardar.");
       return;
@@ -169,6 +163,15 @@ export default function AdminProductsPage() {
     }
   }
 
+  async function toggleFeatured(product: Producto) {
+    try {
+      const updated = await apiService.updateProducto(product.id, { destacado: !product.destacado });
+      setProducts(current => current.map(item => item.id === updated.id ? updated : item));
+    } catch (error) {
+      setNotice(errorMessage(error, "No pudimos actualizar las destacadas."));
+    }
+  }
+
   async function changeVisibility(product: Producto): Promise<void> {
     try {
       const updated = await apiService.setProductoVisibility(product.id, { visible: !product.visible });
@@ -204,7 +207,7 @@ export default function AdminProductsPage() {
           return (
             <article className="ow-admin-product-row" key={product.id}>
               <div className="ow-admin-product-image"><img src={product.imagenUrl || "/images/only-wear-logo.png"} alt="" /></div>
-              <div className="ow-admin-product-main"><span>Only Wear</span><strong>{product.nombre}</strong><small>{product.talles.map((size) => size.talle).join(" · ") || "Sin talles"}</small></div>
+              <div className="ow-admin-product-main"><button className="ow-featured-toggle" type="button" aria-pressed={Boolean(product.destacado)} aria-label={`Destacar ${product.nombre}`} onClick={() => void toggleFeatured(product)}>{product.destacado ? "★ Destacada" : "☆ Destacar"}</button><strong>{product.nombre}</strong><small>{product.talles.map((size) => size.talle).join(" · ") || "Sin talles"}</small></div>
               <div className="ow-admin-product-data"><span>PRECIO</span><strong>{product.talles.length ? formatARS(price) : "—"}</strong></div>
               <div className="ow-admin-product-data"><span>STOCK</span><strong className={stock === 0 ? "ow-stock-empty" : ""}>{stock} un.</strong></div>
               <div className="ow-visibility"><span className={`ow-status-pill ${product.visible ? "is-visible" : "is-hidden"}`}><span />{product.visible ? "Visible" : "Oculto"}</span></div>
@@ -236,7 +239,19 @@ export default function AdminProductsPage() {
               <label className="ow-image-upload">Imagen del producto<input required={!form.image} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void selectProductImage(event)} /><small>JPG, PNG o WebP · Máximo 10 MB · Se optimiza automáticamente</small></label>
               {form.image && <div className="ow-image-preview"><img src={form.image} alt="Vista previa del producto" /><button type="button" onClick={() => setForm({ ...form, image: "" })}>Cambiar imagen</button></div>}
               <div className="ow-form-two-col">
-                <label>Talles <small>Separados por coma: S, M, L, XL, XXL</small><input required value={form.sizes} onChange={(event) => setForm({ ...form, sizes: event.target.value })} placeholder="S, M, L" /></label>
+                <fieldset className="ow-size-picker">
+                  <legend>Talles</legend>
+                  {availableSizes.map(size => (
+                    <button key={size} type="button" aria-pressed={form.sizes.includes(size)}
+                      disabled={editingProduct?.talles.some(item => item.talle === size)}
+                      onClick={() => setForm(current => ({
+                        ...current,
+                        sizes: current.sizes.includes(size)
+                          ? current.sizes.filter(item => item !== size)
+                          : [...current.sizes, size],
+                      }))}>{size}</button>
+                  ))}
+                </fieldset>
                 <label>Precio de la remera (ARS)<input required min="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="24900" /></label>
               </div>
               <label>Stock total<input required min="0" type="number" value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} placeholder="8" /></label>

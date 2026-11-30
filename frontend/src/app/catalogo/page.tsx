@@ -80,14 +80,14 @@ export default function CatalogPage() {
       <section className="ow-hero">
         <div className="ow-hero-copy">
           <span className="ow-eyebrow">RESISTENCIA, CHACO</span>
-          <h1>Remeras<br />de feria.</h1>
+          <h1>Elegí tu<br />próxima remera.</h1>
           <p>Elegí tu remera y consultá qué talles están disponibles.</p>
           <a href="#productos" className="ow-hero-button">Ver remeras <ArrowRight size={17} /></a>
         </div>
         <div className="ow-hero-image">
           <img
-            src="/img/catalog-green.png"
-            alt="Colección de remeras Only Wear"
+            src="/img/catalog-vintage.png"
+            alt="Remera vintage de la colección Only Wear"
           />
         </div>
       </section>
@@ -174,7 +174,7 @@ export default function CatalogPage() {
           </div>
           <div className="ow-results-heading">
             <p><strong>{filteredProducts.length}</strong> prendas para vos</p>
-            <span>ORDENADO POR: DESTACADOS <ArrowDown size={13} /></span>
+            <span>MÁS RECIENTES <ArrowDown size={13} /></span>
           </div>
 
           {filteredProducts.length === 0 ? (

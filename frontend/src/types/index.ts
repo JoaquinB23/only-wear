@@ -24,6 +24,7 @@ export interface Producto {
   nombre: string;
   descripcion?: string;
   imagenUrl?: string;
+  destacado?: boolean;
   visible: boolean;
   talles: TalleProducto[];
   createdAt: string;
@@ -33,6 +34,7 @@ export interface CreateCatalogDto {
   nombre: string;
   descripcion?: string;
   imagenUrl?: string;
+  destacado?: boolean;
   visible?: boolean;
   talles?: CreateTalleProductoDto[];
 }
@@ -47,6 +49,7 @@ export interface UpdateCatalogDto {
   nombre?: string;
   descripcion?: string;
   imagenUrl?: string;
+  destacado?: boolean;
   visible?: boolean;
   talles?: UpdateTalleProductoDto[];
 }
