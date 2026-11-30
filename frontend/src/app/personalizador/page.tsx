@@ -12,6 +12,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import { apiService, getDesignImageUrl, getToken } from "@/services/api";
 import {
@@ -49,35 +50,35 @@ function createShirtSvg(tone: ShirtTone): string {
   const isDark = tone === "black";
   const shadow = isDark ? "#151715" : tone === "ash" ? "#666a67" : "#d4d1c8";
   const highlight = isDark ? "#424641" : tone === "ash" ? "#b7b9b4" : "#ffffff";
-  const background = "#eff0ec";
-
+  // Frente de la misma prenda en los tres tonos, también usado para la miniatura del carrito.
+  const outline = "M224 92 Q253 102 300 102 Q347 102 376 92 L447 119 Q460 124 467 135 L551 237 Q553 241 549 245 L483 294 L445 249 Q438 328 443 423 L449 566 Q449 578 438 580 Q302 596 162 580 Q151 579 151 567 L157 423 Q162 331 155 249 L117 294 L51 245 Q47 241 49 237 L133 135 Q140 124 153 119 Z";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="650" viewBox="0 0 600 650">
     <defs>
-      <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="${shadow}"/>
-        <stop offset=".19" stop-color="${color}"/>
-        <stop offset=".5" stop-color="${highlight}"/>
-        <stop offset=".82" stop-color="${color}"/>
+      <linearGradient id="fabric">
+        <stop stop-color="${shadow}"/><stop offset=".18" stop-color="${color}"/>
+        <stop offset=".43" stop-color="${highlight}"/><stop offset=".72" stop-color="${color}"/>
         <stop offset="1" stop-color="${shadow}"/>
       </linearGradient>
-      <linearGradient id="sleeve" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${color}"/>
-        <stop offset="1" stop-color="${shadow}"/>
-      </linearGradient>
-      <filter id="shadow" x="-30%" y="-20%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="15"/>
-      </filter>
+      <radialGradient id="ground"><stop stop-color="#faf9f5"/><stop offset="1" stop-color="#dad8d2"/></radialGradient>
+      <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
+      <clipPath id="body"><path d="${outline}"/></clipPath>
     </defs>
-    <rect width="600" height="650" fill="${background}"/>
-    <ellipse cx="300" cy="600" rx="192" ry="19" fill="#182018" opacity=".14" filter="url(#shadow)"/>
-    <ellipse cx="300" cy="598" rx="162" ry="11" fill="#182018" opacity=".1"/>
-    <path d="M211 91 151 108 78 140 27 268l92 51 49-79-14 355q146 35 292 0l-14-355 49 79 92-51-51-128-73-32-60-17c-13 43-42 67-89 67s-76-24-89-67Z" fill="url(#cloth)" stroke="${shadow}" stroke-opacity=".42" stroke-width="2"/>
-    <path d="m153 117-43 28-45 113 53 30 44-70M447 117l43 28 45 113-53 30-44-70" fill="url(#sleeve)" opacity=".75"/>
-    <path d="M212 93c13 43 42 66 88 66s75-23 88-66" fill="none" stroke="${shadow}" stroke-opacity=".7" stroke-width="7"/>
-    <path d="M226 95c11 30 34 47 74 47s63-17 74-47c-17 39-42 56-74 56s-57-17-74-56Z" fill="${shadow}" opacity=".42"/>
-    <path d="M169 238 156 589m275-351 13 351M124 322l-17 251m369-251 17 251" fill="none" stroke="${highlight}" stroke-opacity=".18" stroke-width="3"/>
-    <path d="m182 252 18 48m218-48-18 48M205 554q95 17 190 0" fill="none" stroke="${shadow}" stroke-opacity=".28" stroke-width="2"/>
-    <path d="m130 312-13 258m366-258 13 258" fill="none" stroke="${highlight}" stroke-opacity=".13" stroke-width="5"/>
+    <rect width="600" height="650" fill="url(#ground)"/>
+    <path d="${outline}" transform="translate(2 7)" fill="#282823" opacity=".22" filter="url(#blur)"/>
+    <path d="${outline}" fill="url(#fabric)" stroke="${shadow}" stroke-width="1.5"/>
+    <g clip-path="url(#body)">
+      <g fill="${shadow}" opacity=".38">
+        <path d="M147 128 Q167 191 155 249 Q178 271 175 308 Q186 251 165 213Z"/>
+        <path d="M451 131 Q426 196 445 249 L423 318 Q431 261 417 246Z"/>
+        <path d="M151 565 Q166 540 170 454 Q178 524 167 572Z"/>
+        <path d="M444 560 Q421 534 421 461 Q415 535 431 572Z"/>
+      </g>
+      <path d="M50 231l74 54m352 0 74-54M152 568q148 18 297 0" fill="none" stroke="${shadow}" stroke-width="3" opacity=".65"/>
+      <path d="M50 228l76 54m349 0 74-54M152 565q148 18 297 0" fill="none" stroke="${highlight}" stroke-dasharray="2 2" opacity=".7"/>
+    </g>
+    <path d="M224 92q76 20 152 0c-4 37-36 61-76 61s-72-24-76-61Z" fill="${shadow}"/>
+    <path d="M232 97q68 14 136 0c-12 25-37 41-68 41s-56-16-68-41Z" fill="${color}"/>
+    <path d="M224 93c8 35 37 56 76 56s68-21 76-56" fill="none" stroke="${highlight}" stroke-width="2" opacity=".65"/>
   </svg>`;
 }
 
@@ -136,6 +137,7 @@ export default function PersonalizadorPage() {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState<PrintPosition>({ x: 50, y: 44 });
   const [isAdding, setIsAdding] = useState(false);
+  const readerRef = useRef<FileReader | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
     pointerId: number;
@@ -180,7 +182,9 @@ export default function PersonalizadorPage() {
       return;
     }
 
+    readerRef.current?.abort();
     const reader = new FileReader();
+    readerRef.current = reader;
     reader.onload = () => {
       if (typeof reader.result !== "string") {
         setDesignError("No se pudo leer la imagen. Probá con otro archivo.");
@@ -194,6 +198,18 @@ export default function PersonalizadorPage() {
     };
     reader.onerror = () => setDesignError("No se pudo leer la imagen. Probá con otro archivo.");
     reader.readAsDataURL(file);
+  }
+
+  function removeArtwork() {
+    readerRef.current?.abort();
+    dragRef.current = null;
+    setDesign("");
+    setDesignFile(null);
+    setDesignName("");
+    setDesignError("");
+    setMessage("");
+    setPosition({ x: 50, y: 44 });
+    setScale(1);
   }
 
   function startMovingArtwork(event: PointerEvent<HTMLDivElement>): void {
@@ -400,20 +416,28 @@ export default function PersonalizadorPage() {
             <p>PNG, JPG o WebP · Hasta 5 MB</p>
           </div>
 
-          <label className="ow-upload-zone" htmlFor="custom-design-upload">
-            <span className="ow-upload-icon"><ImagePlus size={20} /></span>
-            <span className="ow-upload-copy">
-              <strong>{designName || "Subí tu diseño"}</strong>
-              <small>{designName ? "Elegí otra imagen para reemplazarla" : "Elegí un archivo de tu dispositivo"}</small>
-            </span>
-            <ArrowRight size={16} />
-            <input
-              id="custom-design-upload"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleImageChange}
-            />
-          </label>
+          <div className="ow-upload-row">
+            <label className="ow-upload-zone" htmlFor="custom-design-upload">
+              <span className="ow-upload-icon"><ImagePlus size={20} /></span>
+              <span className="ow-upload-copy">
+                <strong>{designName || "Subí tu diseño"}</strong>
+                <small>{designName ? "Elegí otra imagen para reemplazarla" : "Elegí un archivo de tu dispositivo"}</small>
+              </span>
+              <ArrowRight size={16} />
+              <input
+                id="custom-design-upload"
+                type="file"
+                disabled={isAdding}
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleImageChange}
+              />
+            </label>
+            {design && (
+              <button type="button" className="ow-remove-artwork" aria-label="Quitar imagen" title="Quitar imagen" disabled={isAdding} onClick={removeArtwork}>
+                <X size={18} />
+              </button>
+            )}
+          </div>
           {designError && <p className="ow-customizer-error" role="alert">{designError}</p>}
 
           <div className="ow-customizer-divider" />

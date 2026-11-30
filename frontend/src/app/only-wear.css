@@ -3402,6 +3402,8 @@
 
 .ow-customizer-swatches button {
   display: grid;
+  padding: 0;
+  box-sizing: border-box;
   width: 25px;
   height: 25px;
   place-items: center;
@@ -3447,12 +3449,31 @@
   font-size: 10px;
 }
 
+.ow-upload-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 17px;
+}
+
+.ow-remove-artwork {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  flex-shrink: 0;
+  color: var(--ow-ink);
+  background: var(--ow-raised);
+  border: 1px solid var(--ow-line);
+  cursor: pointer;
+}
+
 .ow-upload-zone {
   display: flex;
+  flex: 1;
+  min-width: 0;
   min-height: 70px;
   align-items: center;
   gap: 12px;
-  margin-top: 17px;
   padding: 11px 13px;
   border: 1px dashed var(--ow-line);
   color: var(--ow-forest);
