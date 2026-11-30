@@ -123,6 +123,7 @@ model Pedido {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   direccionEntrega      String?
+  telefonoContacto      String? @db.VarChar(16)
   mpPaymentId           String?
   mpPreferenceId        String?
   mpPreferenceExpiresAt DateTime?

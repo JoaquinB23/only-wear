@@ -196,6 +196,9 @@ export default function AdminOrdersPage() {
                 </div>
                 <div className="ow-order-card-body">
                   <div className="ow-order-items">
+                    {order.telefonoContacto && (
+                      <p>Teléfono de contacto: <a href={`tel:${order.telefonoContacto}`}>{order.telefonoContacto}</a></p>
+                    )}
                     <span className="ow-table-label">ARTÍCULOS</span>
                     {order.items.map((item) => (
                       <div className="ow-order-item" key={item.id}>

@@ -72,6 +72,8 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 
 ## Estado actual
 
+- 30/11/2026 · Teléfono de contacto opcional en checkout, guardado por pedido y visible en administración. Migración aplicada en PostgreSQL local. Builds y 147 tests aprobados; validación comprobada con número con formato, inválido y omitido. Sin commit, pendiente de publicación.
+
 - 30/11/2026 · La API pública devolvió 11 productos sin el campo destacado. El PR #11 ya está integrado en main (2ddbb60). Pendiente desplegar esa versión de la API en Railway. El panel local informa si el backend no admite destacadas y confirma los cambios guardados. Se retiró el subrayado del logo. Sin commit.
 
 - 30/11/2026 · El personalizador redondea las coordenadas del arrastre a dos decimales. La API explica cómo centrar la estampa ante una posición inválida. Prueba de regresión al 150 %, ambos builds aprobados y 147 tests aprobados. Cambio local sin commit, pendiente de publicación.

@@ -25,6 +25,7 @@ export default function CheckoutPage() {
   const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>("ENCUENTRO_LOCAL");
   const [localidad, setLocalidad] = useState(ZONA_NOMBRE);
   const [direccion, setDireccion] = useState("");
+  const [telefono, setTelefono] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [createdOrder, setCreatedOrder] = useState<Pedido | null>(null);
@@ -77,6 +78,11 @@ export default function CheckoutPage() {
       return;
     }
 
+    const telefonoContacto = telefono.replace(/[\s().-]/g, "");
+    if (telefono.trim() && !/^\+?\d{7,15}$/.test(telefonoContacto)) {
+      setErrorMsg("Revisá el teléfono de contacto. Ingresá entre 7 y 15 dígitos, con el código de área.");
+      return;
+    }
     setIsSubmitting(true);
     try {
       const pedido = await apiService.createCheckout({
@@ -96,6 +102,7 @@ export default function CheckoutPage() {
         metodoPago,
         tipoEntrega,
         localidad: localidad.trim(),
+        ...(telefonoContacto ? { telefonoContacto } : {}),
         ...(direccion.trim() ? { direccion: direccion.trim() } : {}),
       });
 
@@ -245,6 +252,17 @@ export default function CheckoutPage() {
                     value={localidad}
                     onChange={(event) => setLocalidad(event.target.value)}
                     placeholder={ZONA_NOMBRE}
+                  />
+                </label>
+
+                <label>
+                  Teléfono de contacto (opcional)
+                  <input
+                    type="tel"
+                    autoComplete="tel"
+                    value={telefono}
+                    onChange={(event) => setTelefono(event.target.value)}
+                    placeholder="Ej. +54 9 362 123 4567"
                   />
                 </label>
 

@@ -1,5 +1,5 @@
 import { MetodoPago, TipoEntrega, TipoItem } from '@prisma/client';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Min,
   MinLength,
   ValidateIf,
@@ -53,4 +54,9 @@ export class CreateCheckoutDto {
   @IsOptional()
   @IsString()
   direccion?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => typeof value === 'string' ? value.replace(/[\s().-]/g, '') : value)
+  @Matches(/^\+?\d{7,15}$/, { message: 'Revisá el teléfono de contacto. Ingresá entre 7 y 15 dígitos, con el código de área.' })
+  telefonoContacto?: string;
 }

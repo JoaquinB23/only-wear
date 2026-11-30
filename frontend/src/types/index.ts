@@ -130,6 +130,7 @@ export interface Pedido {
   createdAt: string;
   updatedAt: string;
   direccionEntrega?: string | null;
+  telefonoContacto?: string | null;
   mpPaymentId?: string | null;
   mpPreferenceId?: string | null;
   mpPreferenceExpiresAt?: string | null;
@@ -174,6 +175,7 @@ export interface CreateCheckoutDto {
   tipoEntrega: TipoEntrega;
   localidad: string;
   direccion?: string;
+  telefonoContacto?: string;
 }
 
 export interface PreferenceResponse {
