@@ -482,12 +482,13 @@
   color: var(--ow-forest);
 }
 
-.ow-results-heading > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.ow-results-heading select {
+  cursor: pointer;
+  color-scheme: dark;
+  background: transparent;
+  padding: 6px;
   color: var(--ow-muted);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
 }
@@ -2948,10 +2949,6 @@
 
   .ow-product-price {
     font-size: 11px;
-  }
-
-  .ow-results-heading > span {
-    font-size: 7px;
   }
 
   .ow-detail-grid {

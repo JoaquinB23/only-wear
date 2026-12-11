@@ -72,6 +72,8 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 
 ## Estado actual
 
+- 11/12/2026 · Selector de orden del catálogo por fecha o precio. Verificados los cuatro órdenes y el filtro de talle en Edge con catálogo simulado. Build, lint y 25 tests del frontend aprobados. Pendiente verificar el despliegue.
+
 - 11/12/2026 · El panel de pedidos recrea cada remera personalizada con el mismo mockup, posición y escala del editor. Cambio en `main` bajo el título `Mostrar la estampa sobre la remera en pedidos de administración`. Build y 25 tests del frontend aprobados. Posición y escala verificadas en móvil y escritorio. Queda verificar el despliegue.
 
 - 30/11/2026 · Teléfono de contacto opcional en checkout, guardado por pedido y visible en administración. Migración aplicada en PostgreSQL local. Builds y 147 tests aprobados; validación comprobada con número con formato, inválido y omitido. Sin commit, pendiente de publicación.

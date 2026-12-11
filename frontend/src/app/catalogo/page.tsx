@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowRight, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { apiService } from "@/services/api";
 import { toStoreProduct, type CatalogProduct } from "@/lib/catalog-products";
 import { formatARS } from "@/components/admin-shell";
@@ -23,6 +23,7 @@ export default function CatalogPage() {
   const [minimum, setMinimum] = useState("");
   const [maximum, setMaximum] = useState("");
   const [category, setCategory] = useState("Todo");
+  const [sortOrder, setSortOrder] = useState("recent");
 
   const loadProducts = useCallback(async () => {
     setIsLoading(true);
@@ -49,7 +50,7 @@ export default function CatalogPage() {
     const min = minimum === "" ? null : Number(minimum);
     const max = maximum === "" ? null : Number(maximum);
 
-    return visibleProducts.filter((product) => {
+    const matches = visibleProducts.filter((product) => {
       if (!product.name.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es"))) return false;
       if (category !== "Todo" && product.category !== category) return false;
       return product.sizes.some((size) => {
@@ -59,7 +60,11 @@ export default function CatalogPage() {
         return true;
       });
     });
-  }, [visibleProducts, search, category, sizeFilter, minimum, maximum]);
+    if (sortOrder === "oldest") return matches.reverse();
+    if (sortOrder === "price-asc") return matches.sort((a, b) => priceRange(a).min - priceRange(b).min);
+    if (sortOrder === "price-desc") return matches.sort((a, b) => priceRange(b).min - priceRange(a).min);
+    return matches;
+  }, [visibleProducts, search, category, sizeFilter, minimum, maximum, sortOrder]);
 
   if (isLoading) {
     return <div className="ow-store ow-products-loading">Cargando prendas del catálogo...</div>;
@@ -174,7 +179,12 @@ export default function CatalogPage() {
           </div>
           <div className="ow-results-heading">
             <p><strong>{filteredProducts.length}</strong> prendas para vos</p>
-            <span>MÁS RECIENTES <ArrowDown size={13} /></span>
+            <select aria-label="Ordenar prendas" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
+              <option value="recent">Más recientes</option>
+              <option value="oldest">Más antiguas</option>
+              <option value="price-asc">Menor precio</option>
+              <option value="price-desc">Mayor precio</option>
+            </select>
           </div>
 
           {filteredProducts.length === 0 ? (
