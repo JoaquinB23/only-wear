@@ -13,7 +13,7 @@ async function bootstrap() {
   app.use(json({ limit: '3mb' }));
   app.use(urlencoded({ extended: true, limit: '3mb' }));
 
-  // Fallback local de POST /uploads cuando Cloudinary no está configurado.
+  // Conserva los archivos históricos. Los nuevos se sirven desde el controlador.
   app.use('/uploads', expressStatic(join(process.cwd(), 'uploads')));
 
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));

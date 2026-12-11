@@ -1,5 +1,7 @@
 import {
   Controller,
+  Get,
+  Param,
   Post,
   UploadedFile,
   UseGuards,
@@ -16,6 +18,11 @@ import {
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}
+
+  @Get(':nombre')
+  obtener(@Param('nombre') nombre: string) {
+    return this.uploadsService.obtenerArchivo(nombre);
+  }
 
   @Post()
   @UseGuards(JwtAuthGuard)

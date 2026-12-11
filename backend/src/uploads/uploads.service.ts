@@ -1,7 +1,6 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, StreamableFile } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { PrismaService } from '../prisma/prisma.service';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -41,6 +40,8 @@ export interface UploadResult {
 
 @Injectable()
 export class UploadsService {
+  constructor(private readonly prisma: PrismaService) {}
+
   private readonly logger = new Logger(UploadsService.name);
 
   async subirImagen(file?: ArchivoSubido): Promise<UploadResult> {
@@ -67,12 +68,12 @@ export class UploadsService {
         return await this.subirACloudinary(file);
       } catch (error) {
         this.logger.warn(
-          `Cloudinary no pudo subir la imagen, se usa almacenamiento local: ${(error as Error).message}`,
+          `Cloudinary no pudo subir la imagen, se usa PostgreSQL: ${(error as Error).message}`,
         );
       }
     }
 
-    return this.subirALocal(file);
+    return this.guardarEnBase(file);
   }
 
   private async subirACloudinary(file: ArchivoSubido): Promise<UploadResult> {
@@ -109,19 +110,25 @@ export class UploadsService {
     return { url: data.secure_url, provider: 'cloudinary' };
   }
 
-  private async subirALocal(file: ArchivoSubido): Promise<UploadResult> {
-    const directory = join(process.cwd(), 'uploads');
-    await mkdir(directory, { recursive: true });
-
+  private async guardarEnBase(file: ArchivoSubido): Promise<UploadResult> {
     const extension = MIME_EXTENSION[file.mimetype];
     const filename = `${randomUUID()}.${extension}`;
-    await writeFile(join(directory, filename), file.buffer);
+    await this.prisma.archivoEstampa.create({
+      data: { nombre: filename, mime: file.mimetype, contenido: new Uint8Array(file.buffer) },
+      select: { nombre: true },
+    });
 
     const baseUrl = (
       process.env.API_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 3001}`
     ).replace(/\/+$/, '');
 
     return { url: `${baseUrl}/uploads/${filename}`, provider: 'local' };
+  }
+
+  async obtenerArchivo(nombre: string): Promise<StreamableFile> {
+    const archivo = await this.prisma.archivoEstampa.findUnique({ where: { nombre } });
+    if (!archivo) throw new NotFoundException('La estampa ya no está disponible.');
+    return new StreamableFile(Buffer.from(archivo.contenido), { type: archivo.mime });
   }
 
   private parseCloudinaryUrl(): {

@@ -1,10 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { jest } from '@jest/globals';
+import type { PrismaService } from '../prisma/prisma.service';
 
-const mkdir = jest.fn<(path: string, options: unknown) => Promise<unknown>>();
-const writeFile = jest.fn<(path: string, data: Buffer) => Promise<void>>();
-
-jest.unstable_mockModule('node:fs/promises', () => ({ mkdir, writeFile }));
+const create = jest.fn<() => Promise<unknown>>();
+const findUnique = jest.fn<() => Promise<unknown>>();
 
 const { MAX_UPLOAD_BYTES, UploadsService } = await import('./uploads.service');
 
@@ -22,7 +21,7 @@ function archivo(overrides: Record<string, unknown> = {}) {
 }
 
 describe('UploadsService', () => {
-  const service = new UploadsService();
+  const service = new UploadsService({ archivoEstampa: { create, findUnique } } as unknown as PrismaService);
   const fetchOriginal = globalThis.fetch;
   const envOriginal = {
     cloudinary: process.env.CLOUDINARY_URL,
@@ -31,8 +30,6 @@ describe('UploadsService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    mkdir.mockResolvedValue(undefined);
-    writeFile.mockResolvedValue(undefined);
     delete process.env.CLOUDINARY_URL;
     process.env.API_PUBLIC_URL = 'http://localhost:3001';
   });
@@ -58,7 +55,7 @@ describe('UploadsService', () => {
     await expect(
       service.subirImagen(archivo({ mimetype: 'image/gif' })),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(writeFile).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('rejects an image whose file signature does not match its MIME type', async () => {
@@ -69,7 +66,7 @@ describe('UploadsService', () => {
         }),
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(writeFile).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -86,7 +83,7 @@ describe('UploadsService', () => {
     await expect(
       service.subirImagen(archivo({ size: MAX_UPLOAD_BYTES + 1 })),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(writeFile).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('uses Cloudinary when CLOUDINARY_URL is configured', async () => {
@@ -109,7 +106,7 @@ describe('UploadsService', () => {
       'https://api.cloudinary.com/v1_1/demo/image/upload',
       expect.objectContaining({ method: 'POST' }),
     );
-    expect(writeFile).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('falls back to local storage when Cloudinary fails', async () => {
@@ -126,14 +123,22 @@ describe('UploadsService', () => {
     expect(result.url).toMatch(
       /^http:\/\/localhost:3001\/uploads\/[0-9a-f-]+\.png$/,
     );
-    expect(writeFile).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it('stores locally when there is no Cloudinary configuration', async () => {
+  it('preserves the uploaded bytes and reads them back under the returned filename', async () => {
     const result = await service.subirImagen(archivo());
 
     expect(result.provider).toBe('local');
-    expect(mkdir).toHaveBeenCalledTimes(1);
-    expect(writeFile).toHaveBeenCalledTimes(1);
+    const nombre = new URL(result.url).pathname.split('/').pop()!;
+    const data = { nombre, mime: 'image/png', contenido: new Uint8Array(archivo().buffer) };
+    expect(create).toHaveBeenCalledWith({ data, select: { nombre: true } });
+    findUnique.mockResolvedValue(data);
+    const file = await service.obtenerArchivo(nombre);
+    expect(findUnique).toHaveBeenCalledWith({ where: { nombre } });
+    expect(file.getHeaders().type).toBe('image/png');
+    const chunks = [];
+    for await (const chunk of file.getStream()) chunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(chunks)).toEqual(archivo().buffer);
   });
 });

@@ -72,6 +72,8 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 
 ## Estado actual
 
+- 11/12/2026 · Respaldo de estampas en PostgreSQL cuando Cloudinary no está disponible. El panel avisa si falta la imagen. Queda verificar la migración y el despliegue en producción. Compilaron API y frontend; pasaron 122 tests de backend y 25 de frontend. Se probó en Edge la carga por HTTP y el error 404 con respuestas simuladas. PostgreSQL local estaba apagado.
+
 - 11/12/2026 · Selector de orden del catálogo por fecha o precio. Verificados los cuatro órdenes y el filtro de talle en Edge con catálogo simulado. Build, lint y 25 tests del frontend aprobados. Pendiente verificar el despliegue.
 
 - 11/12/2026 · El panel de pedidos recrea cada remera personalizada con el mismo mockup, posición y escala del editor. Cambio en `main` bajo el título `Mostrar la estampa sobre la remera en pedidos de administración`. Build y 25 tests del frontend aprobados. Posición y escala verificadas en móvil y escritorio. Queda verificar el despliegue.
