@@ -8,7 +8,22 @@ import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
 import { apiService, getPublicImageUrl } from "@/services/api";
-import type { EstadoPedido, Pedido, PedidoAdmin } from "@/types";
+import type { DisenioPersonalizado, EstadoPedido, Pedido, PedidoAdmin } from "@/types";
+
+function VistaPrevia({ design }: { design: DisenioPersonalizado }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <p role="status">No se pudo cargar la estampa de este pedido.</p>;
+  }
+  return (
+    <div className="ow-customizer-stage ow-order-preview" role="img" aria-label="Vista previa de la remera con la estampa del cliente">
+      <img className="ow-customizer-shirt" alt="" src={shirtImage(shirtTones.find(tone => tone.label === design.color)?.id ?? "chalk")} />
+      <div className="ow-print-artwork" style={artworkStyle(design.posicionX, design.posicionY, design.escala)}>
+        <img src={getPublicImageUrl(design.imagenUrl)} alt="" onError={() => setFailed(true)} />
+      </div>
+    </div>
+  );
+}
 
 const statuses: Array<EstadoPedido | "TODOS"> = [
   "TODOS",
@@ -222,12 +237,7 @@ export default function AdminOrdersPage() {
                         )}
                         {item.tipo === "PERSONALIZADO" && item.disenioPersonalizado && (
                           <div className="ow-order-design">
-                            <div className="ow-customizer-stage ow-order-preview" role="img" aria-label="Vista previa de la remera con la estampa del cliente">
-                              <img className="ow-customizer-shirt" alt="" src={shirtImage(shirtTones.find(tone => tone.label === item.disenioPersonalizado?.color)?.id ?? "chalk")} />
-                              <div className="ow-print-artwork" style={artworkStyle(item.disenioPersonalizado.posicionX, item.disenioPersonalizado.posicionY, item.disenioPersonalizado.escala)}>
-                                <img src={getPublicImageUrl(item.disenioPersonalizado.imagenUrl)} alt="Estampa del cliente" />
-                              </div>
-                            </div>
+                            <VistaPrevia key={item.disenioPersonalizado.imagenUrl} design={item.disenioPersonalizado} />
                             <div>
                               <small className="ow-order-item-meta">
                                 Talle {item.disenioPersonalizado.talle} · {item.disenioPersonalizado.color ? `Color ${item.disenioPersonalizado.color}` : "Color sin registrar"} · {formatARS(Number(item.precioUnitario))} c/u

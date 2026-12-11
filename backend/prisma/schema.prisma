@@ -74,6 +74,12 @@ model PrecioPersonalizado {
 }
 
 // RF-04/05/06/07: diseño que arma el cliente en el personalizador
+model ArchivoEstampa {
+  nombre    String @id
+  mime      String
+  contenido Bytes
+}
+
 model DisenioPersonalizado {
   id          String   @id @default(uuid())
   usuario     Usuario  @relation(fields: [usuarioId], references: [id])
