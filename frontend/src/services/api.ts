@@ -10,6 +10,7 @@ import type {
   LoginDto,
   PaymentSyncResponse,
   Pedido,
+  PedidoAdmin,
   PrecioPersonalizado,
   PreferenceResponse,
   Producto,
@@ -274,9 +275,9 @@ export class ApiService {
   }
 
   // Administración de pedidos (protegida)
-  async getPedidos(filters?: FilterOrdersDto): Promise<Pedido[]> {
+  async getPedidos(filters?: FilterOrdersDto): Promise<PedidoAdmin[]> {
     const queryParams = filters?.estado ? `?estado=${filters.estado}` : "";
-    return this.request<Pedido[]>(`/orders${queryParams}`);
+    return this.request<PedidoAdmin[]>(`/orders${queryParams}`);
   }
 
   async getPedido(id: string): Promise<Pedido> {

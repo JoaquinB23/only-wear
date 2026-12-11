@@ -119,6 +119,10 @@ export interface ItemPedido {
   disenioPersonalizado?: DisenioPersonalizado | null;
 }
 
+export interface PedidoAdmin extends Pedido {
+  usuario: { email: string };
+}
+
 export interface Pedido {
   id: string;
   usuarioId: string;

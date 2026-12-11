@@ -49,6 +49,7 @@ describe('OrdersService', () => {
     expect(prisma.pedido.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { estado: EstadoPedido.EN_PRODUCCION },
+        include: expect.objectContaining({ usuario: { select: { email: true } } }),
       }),
     );
   });

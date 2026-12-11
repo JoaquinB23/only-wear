@@ -38,7 +38,7 @@ export class OrdersService {
   findAll(estado?: EstadoPedido) {
     return this.prisma.pedido.findMany({
       ...(estado && { where: { estado } }),
-      include: PEDIDO_ITEMS_INCLUDE,
+      include: { ...PEDIDO_ITEMS_INCLUDE, usuario: { select: { email: true } } },
       orderBy: { createdAt: 'desc' },
     });
   }

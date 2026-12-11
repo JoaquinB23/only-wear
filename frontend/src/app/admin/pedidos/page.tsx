@@ -8,7 +8,7 @@ import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
 import { apiService, getPublicImageUrl } from "@/services/api";
-import type { EstadoPedido, Pedido } from "@/types";
+import type { EstadoPedido, Pedido, PedidoAdmin } from "@/types";
 
 const statuses: Array<EstadoPedido | "TODOS"> = [
   "TODOS",
@@ -48,7 +48,7 @@ const nextStatusMap: Record<EstadoPedido, EstadoPedido | null> = {
 };
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<Pedido[]>([]);
+  const [orders, setOrders] = useState<PedidoAdmin[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [filter, setFilter] = useState<EstadoPedido | "TODOS">("TODOS");
@@ -84,7 +84,7 @@ export default function AdminOrdersPage() {
     setNotice(null);
     try {
       const updated = await apiService.updatePedidoStatus(order.id, { estado: nextStatus });
-      setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setOrders((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
       setNotice({
         kind: "ok",
         text: `El pedido ${order.id.slice(0, 8)} avanzó a ${statusLabels[nextStatus]}.`,
@@ -110,7 +110,7 @@ export default function AdminOrdersPage() {
     setNotice(null);
     try {
       const updated = await apiService.cancelarPedido(order.id);
-      setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setOrders((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
       setNotice({
         kind: "ok",
         text: `El pedido ${order.id.slice(0, 8)} quedó cancelado y el stock volvió al catálogo.`,
@@ -198,6 +198,11 @@ export default function AdminOrdersPage() {
                 </div>
                 <div className="ow-order-card-body">
                   <div className="ow-order-items">
+                    <p>
+                      <a href={`mailto:${encodeURIComponent(order.usuario.email).replace("%40", "@")}`}>
+                        Escribir al cliente ({order.usuario.email})
+                      </a>
+                    </p>
                     {order.telefonoContacto && (
                       <p>Teléfono de contacto: <a href={`tel:${order.telefonoContacto}`}>{order.telefonoContacto}</a></p>
                     )}
