@@ -1,5 +1,7 @@
 "use client";
 
+import { artworkStyle, shirtImage, shirtTones } from "@/lib/shirt-preview";
+
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, LoaderCircle, PackageCheck, Truck, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
@@ -215,18 +217,15 @@ export default function AdminOrdersPage() {
                         )}
                         {item.tipo === "PERSONALIZADO" && item.disenioPersonalizado && (
                           <div className="ow-order-design">
-                            <img
-                              src={getPublicImageUrl(item.disenioPersonalizado.imagenUrl)}
-                              alt="Diseño personalizado"
-                            />
+                            <div className="ow-customizer-stage ow-order-preview" role="img" aria-label="Vista previa de la remera con la estampa del cliente">
+                              <img className="ow-customizer-shirt" alt="" src={shirtImage(shirtTones.find(tone => tone.label === item.disenioPersonalizado?.color)?.id ?? "chalk")} />
+                              <div className="ow-print-artwork" style={artworkStyle(item.disenioPersonalizado.posicionX, item.disenioPersonalizado.posicionY, item.disenioPersonalizado.escala)}>
+                                <img src={getPublicImageUrl(item.disenioPersonalizado.imagenUrl)} alt="Estampa del cliente" />
+                              </div>
+                            </div>
                             <div>
                               <small className="ow-order-item-meta">
                                 Talle {item.disenioPersonalizado.talle} · {item.disenioPersonalizado.color ? `Color ${item.disenioPersonalizado.color}` : "Color sin registrar"} · {formatARS(Number(item.precioUnitario))} c/u
-                              </small>
-                              <small className="ow-order-item-meta">
-                                X {Math.round(item.disenioPersonalizado.posicionX)}% · Y{" "}
-                                {Math.round(item.disenioPersonalizado.posicionY)}% · Escala{" "}
-                                {Math.round(item.disenioPersonalizado.escala * 100)}%
                               </small>
                             </div>
                           </div>
