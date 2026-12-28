@@ -3,5 +3,4 @@ builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
 [deploy]
-preDeployCommand = ["npx --no-install prisma migrate deploy"]
 healthcheckPath = "/"
