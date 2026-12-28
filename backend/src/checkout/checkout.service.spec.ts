@@ -56,6 +56,23 @@ describe('CheckoutService', () => {
     service = new CheckoutService(prisma as unknown as PrismaService);
   });
 
+  it.each([
+    [MetodoPago.MERCADO_PAGO, TipoEntrega.ENCUENTRO_LOCAL],
+    [MetodoPago.MERCADO_PAGO, TipoEntrega.ENVIO_EN_EL_DIA],
+    [MetodoPago.EFECTIVO, TipoEntrega.ENCUENTRO_LOCAL],
+  ])('rejects %s with %s outside the coverage zone', async (metodoPago, tipoEntrega) => {
+    await expect(
+      service.crearPedido('usuario-1', {
+        ...dto([{ tipo: TipoItem.CATALOGO, talleProductoId: 'talle-1', cantidad: 1 }]),
+        metodoPago,
+        tipoEntrega,
+        localidad: 'Córdoba',
+        direccion: 'Calle 1',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('uses the catalog price from the server and reserves stock', async () => {
     tx.talleProducto.findUnique.mockResolvedValue({
       id: 'talle-1',

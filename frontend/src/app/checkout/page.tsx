@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, LockKeyhole, ShoppingBag } from "lucide-react";
 import { ZONA_NOMBRE, estaEnZona, validarEntregaYPago } from "@/lib/checkout-rules";
-import { apiService, clearToken, getToken } from "@/services/api";
+import { errorMessage } from "@/lib/api-errors";
+import { ApiError, apiService, clearToken, getToken } from "@/services/api";
 import { useCartStore } from "@/store/cart-store";
 import type { MetodoPago, Pedido, TipoEntrega } from "@/types";
 
@@ -61,7 +62,7 @@ export default function CheckoutPage() {
       setErrorMsg(
         invalidItem.kind === "CATALOGO"
           ? `"${invalidItem.title}" no tiene un talle válido del catálogo. Quitalo y volvé a agregarlo desde el catálogo.`
-          : `"${invalidItem.title}" no tiene un diseño guardado en el servidor. Quitalo y volvé a personalizarlo con la sesión iniciada.`,
+          : `"${invalidItem.title}" no tiene un diseño guardado. Quitalo y volvé a personalizarlo con la sesión iniciada.`,
       );
       return;
     }
@@ -120,11 +121,11 @@ export default function CheckoutPage() {
       clearCart();
       setCreatedOrder(pedido);
     } catch (error) {
-      if (error instanceof Error && /401|Unauthorized/i.test(error.message)) {
+      if (error instanceof ApiError && error.status === 401) {
         clearToken();
         setHasSession(false);
       }
-      setErrorMsg(error instanceof Error ? error.message : "No se pudo crear el pedido.");
+      setErrorMsg(errorMessage(error, "No se pudo crear el pedido."));
     } finally {
       setIsSubmitting(false);
     }
@@ -163,7 +164,7 @@ export default function CheckoutPage() {
       <header className="ow-checkout-heading">
         <span className="ow-eyebrow ow-eyebrow-dark">FINALIZAR COMPRA</span>
         <h1>Confirmá tu pedido.</h1>
-        <p>El stock y los precios se validan en el servidor antes de crear el pedido.</p>
+        <p>Revisá los productos y elegí cómo pagar y recibir tu compra.</p>
       </header>
 
       {items.length === 0 ? (
@@ -209,7 +210,7 @@ export default function CheckoutPage() {
               <div className="ow-checkout-login">
                 <LockKeyhole size={24} />
                 <h2>Necesitás iniciar sesión.</h2>
-                <p>El backend exige un token JWT para crear el pedido y el pago.</p>
+                <p>Así podés seguir el estado de tu pedido desde tu cuenta.</p>
                 <Link href="/login?next=/checkout" className="ow-primary-button">
                   Ingresar o registrarme <ArrowRight size={16} />
                 </Link>
@@ -281,23 +282,12 @@ export default function CheckoutPage() {
 
                 {cashRequiresPickup && (
                   <p className="ow-form-note">
-                    El pago en efectivo solo aplica con encuentro local dentro de {ZONA_NOMBRE}.
+                    El pago en efectivo es solo con encuentro local.
                   </p>
                 )}
-                {needsAddress && (
-                  <p className="ow-form-note">
-                    El envío en el día solo está disponible dentro de la zona de {ZONA_NOMBRE}.
-                  </p>
-                )}
-                {localidad.trim() !== "" &&
-                  !estaEnZona(localidad) &&
-                  (cashRequiresPickup || needsAddress) && (
-                    <p className="ow-form-note ow-form-note-error">
-                      {needsAddress
-                        ? `“${localidad.trim()}” está fuera de la zona de envío en el día (${ZONA_NOMBRE}).`
-                        : `“${localidad.trim()}” está fuera de la zona de pago en efectivo (${ZONA_NOMBRE}).`}
-                    </p>
-                  )}
+                <p className={`ow-form-note${localidad.trim() && !estaEnZona(localidad) ? " ow-form-note-error" : ""}`}>
+                  Por ahora solo vendemos y entregamos en {ZONA_NOMBRE}.
+                </p>
 
                 {errorMsg && (
                   <div className="ow-notice ow-error-notice" role="alert">{errorMsg}</div>
