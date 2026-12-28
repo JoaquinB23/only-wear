@@ -8,6 +8,8 @@
 !backend/prisma.config.ts
 !backend/tsconfig*.json
 !backend/nest-cli.json
+!docker/
+!docker/api-start.sh
 !shared/
 !shared/zona-cobertura.json
 **/node_modules
