@@ -59,6 +59,14 @@ export class OrdersController {
     return this.ordersService.updateStatus(id, dto.estado);
   }
 
+  @Post(':id/mail')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Rol.ADMINISTRADOR)
+  reenviarMail(@Param('id', ParseUUIDPipe) id: string) {
+    return this.ordersService.reenviarMail(id);
+  }
+
   @Post(':id/revision-resuelta')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)

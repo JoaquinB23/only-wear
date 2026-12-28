@@ -133,6 +133,8 @@ model Pedido {
   mpPaymentId           String?
   mpPreferenceId        String?
   mpPreferenceExpiresAt DateTime?
+  // Último estado que se le avisó al cliente por mail.
+  ultimoMailEstado      EstadoPedido?
   // Pago aprobado sobre un pedido que ya no admite pago (p. ej. CANCELADO):
   // queda registrado para revisión y reembolso manual.
   revisionPago          String?

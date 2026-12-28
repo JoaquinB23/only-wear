@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { EstadoPedido, Prisma, Rol } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
+import { MailService } from '../mail/mail.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { restaurarStock } from './order-stock';
@@ -33,6 +34,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
+    private readonly mail: MailService,
   ) {}
 
   findAll(estado?: EstadoPedido) {
@@ -137,6 +139,15 @@ export class OrdersService {
       );
     }
 
+    // Se espera el envío para que el panel sepa si el mail salió.
+    await this.mail.notificarPedido(id);
+
+    return this.findOne(id);
+  }
+
+  /** Reenvía al cliente el mail del estado actual. */
+  async reenviarMail(id: string) {
+    await this.mail.enviarMailPedido(id);
     return this.findOne(id);
   }
 

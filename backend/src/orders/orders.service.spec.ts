@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { jest } from '@jest/globals';
 import { EstadoPedido, Rol, TipoItem } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
+import type { MailService } from '../mail/mail.service';
 import type { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrdersService } from './orders.service';
@@ -21,6 +22,7 @@ describe('OrdersService', () => {
   const payments = {
     expirarPreferencia: jest.fn(),
   };
+  const mail = { notificarPedido: jest.fn(), enviarMailPedido: jest.fn() };
   let service: OrdersService;
 
   const cliente: AuthenticatedUser = {
@@ -38,6 +40,7 @@ describe('OrdersService', () => {
     service = new OrdersService(
       prisma as unknown as PrismaService,
       payments as unknown as PaymentsService,
+      mail as unknown as MailService,
     );
   });
 
@@ -130,6 +133,7 @@ describe('OrdersService', () => {
       where: { id: 'order-id', estado: EstadoPedido.PAGADO },
       data: { estado: EstadoPedido.ENVIADO },
     });
+    expect(mail.notificarPedido).toHaveBeenCalledWith('order-id');
   });
 
   it('rejects sending an unpaid order with 409 and a clear error', async () => {
@@ -147,6 +151,7 @@ describe('OrdersService', () => {
       'Un pedido solo puede pasar a ENVIADO desde PAGADO o EN_PRODUCCION.',
     );
     expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+    expect(mail.notificarPedido).not.toHaveBeenCalled();
   });
 
   it('rejects skipped transitions with 409 and lists the allowed states', async () => {

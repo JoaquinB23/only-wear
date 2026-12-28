@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { MetodoPago, Prisma, TipoEntrega, TipoItem } from '@prisma/client';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ZONA_COBERTURA, ZONA_NOMBRE, normalizar } from './checkout.constants';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
@@ -14,7 +15,10 @@ interface Linea {
 
 @Injectable()
 export class CheckoutService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+  ) {}
 
   async crearPedido(usuarioId: string, dto: CreateCheckoutDto) {
     this.validarEntregaYPago(dto);
@@ -24,7 +28,7 @@ export class CheckoutService {
       .join(', ');
 
     // Todo o nada: si falla un ítem (sin stock, inexistente), no queda nada a medias
-    return this.prisma.$transaction(async (tx) => {
+    const creado = await this.prisma.$transaction(async (tx) => {
       const lineas: Linea[] = [];
 
       for (const item of dto.items) {
@@ -119,6 +123,12 @@ export class CheckoutService {
         include: { items: true },
       });
     });
+
+    // Con Mercado Pago se avisa recién cuando existe el link de pago.
+    if (creado && dto.metodoPago === MetodoPago.EFECTIVO) {
+      void this.mail.notificarPedido(creado.id);
+    }
+    return creado;
   }
 
   // La zona de cobertura rige para toda venta; RN-02 y RN-03 suman sus condiciones.

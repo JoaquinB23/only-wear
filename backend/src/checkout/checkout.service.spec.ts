@@ -7,6 +7,7 @@ import {
   TipoEntrega,
   TipoItem,
 } from '@prisma/client';
+import type { MailService } from '../mail/mail.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import { CheckoutService } from './checkout.service';
 import type { CreateCheckoutDto } from './dto/create-checkout.dto';
@@ -34,6 +35,7 @@ describe('CheckoutService', () => {
   const prisma = {
     $transaction: jest.fn(),
   };
+  const mail = { notificarPedido: jest.fn() };
   let service: CheckoutService;
 
   function dto(items: CreateCheckoutDto['items']): CreateCheckoutDto {
@@ -53,7 +55,10 @@ describe('CheckoutService', () => {
     tx.pedido.create.mockResolvedValue({ id: 'pedido-1' });
     tx.pedido.findUnique.mockResolvedValue({ id: 'pedido-1' });
     tx.itemPedido.createMany.mockResolvedValue({ count: 1 });
-    service = new CheckoutService(prisma as unknown as PrismaService);
+    service = new CheckoutService(
+      prisma as unknown as PrismaService,
+      mail as unknown as MailService,
+    );
   });
 
   it.each([
@@ -108,6 +113,20 @@ describe('CheckoutService', () => {
         total: new Prisma.Decimal(50000),
       }),
     });
+  });
+
+  it('sends the received mail right away only for cash orders', async () => {
+    tx.disenioPersonalizado.findUnique.mockResolvedValue({ id: 'disenio-1', usuarioId: 'usuario-1' });
+    tx.precioRemeraLisa.findUnique.mockResolvedValue({ precio: new Prisma.Decimal(1) });
+    const base = dto([
+      { tipo: TipoItem.PERSONALIZADO, disenioPersonalizadoId: 'disenio-1', cantidad: 1 },
+    ]);
+
+    await service.crearPedido('usuario-1', base);
+    expect(mail.notificarPedido).not.toHaveBeenCalled();
+
+    await service.crearPedido('usuario-1', { ...base, metodoPago: MetodoPago.EFECTIVO });
+    expect(mail.notificarPedido).toHaveBeenCalledWith('pedido-1');
   });
 
   it('uses the current PrecioPersonalizado, not the design snapshot', async () => {
