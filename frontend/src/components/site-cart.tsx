@@ -195,8 +195,7 @@ export function SiteCart() {
                     <strong>{currency.format(total)}</strong>
                   </div>
                   <p>
-                    El precio final y el stock se validan en el servidor al confirmar el
-                    pedido.
+                    Confirmamos el precio final y el stock al hacer el pedido.
                   </p>
                   <Link
                     href="/checkout"

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, LoaderCircle, LogOut, ShieldCheck, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { apiService } from "@/services/api";
+import { errorMessage } from "@/lib/api-errors";
+import { ApiError, apiService } from "@/services/api";
 
 type Mode = "login" | "register";
 
@@ -74,7 +75,8 @@ export default function LoginPage() {
       router.push(nextPath());
       router.refresh();
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Error de conexión con el backend.");
+      // Acá un 401 son credenciales inválidas, no una sesión vencida.
+      setErrorMsg(error instanceof ApiError ? error.message : errorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -112,8 +114,7 @@ export default function LoginPage() {
           <h1>Ya iniciaste sesión.</h1>
           <p>
             Estás como <strong>{user.nombre || user.email}</strong> (
-            {roleLabels[user.rol] ?? user.rol}). Tu token JWT se envía al backend
-            en cada compra.
+            {roleLabels[user.rol] ?? user.rol}).
           </p>
 
           {errorMsg && (
