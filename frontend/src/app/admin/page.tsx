@@ -15,6 +15,7 @@ import {
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
+import { totalVentas } from "@/lib/order-summary";
 import { apiService } from "@/services/api";
 import type { EstadoPedido, Pedido, Producto } from "@/types";
 
@@ -68,9 +69,7 @@ export default function AdminDashboardPage() {
     (sum, product) => sum + product.talles.reduce((sizeSum, size) => sizeSum + size.stock, 0),
     0,
   );
-  const sales = orders
-    .filter((order) => order.estado !== "PENDIENTE")
-    .reduce((sum, order) => sum + Number(order.total), 0);
+  const sales = totalVentas(orders);
 
   return (
     <AdminShell>
@@ -88,7 +87,7 @@ export default function AdminDashboardPage() {
         <span>
           {loadError
             ? `No pudimos cargar los datos: ${loadError}`
-            : "Datos leídos en vivo desde PostgreSQL a través de la API."}
+            : "Productos, pedidos y ventas de tu tienda."}
         </span>
       </div>
 
@@ -106,12 +105,12 @@ export default function AdminDashboardPage() {
         <article className="ow-metric-card">
           <div className="ow-metric-top"><span>VENTAS REGISTRADAS</span><span className="ow-metric-icon"><CircleDollarSign size={18} /></span></div>
           <strong>{formatARS(sales)}</strong><small>Pedidos pagados o posteriores</small>
-          <div className="ow-metric-foot"><span>Datos de PostgreSQL</span></div>
+          <div className="ow-metric-foot"><span>Sin pendientes ni cancelados</span></div>
         </article>
         <article className="ow-metric-card">
           <div className="ow-metric-top"><span>UNIDADES EN STOCK</span><span className="ow-metric-icon"><Boxes size={18} /></span></div>
           <strong>{totalStock}</strong><small>En todas las variantes</small>
-          <div className="ow-metric-foot"><span>Actualizado desde la base</span></div>
+          <div className="ow-metric-foot"><span>Suma de todos los talles</span></div>
         </article>
       </section>
 
@@ -137,7 +136,6 @@ export default function AdminDashboardPage() {
           )}
         </div>
       </section>
-      <p className="ow-admin-disclaimer">Panel conectado a la API y a PostgreSQL.</p>
     </AdminShell>
   );
 }
