@@ -47,10 +47,11 @@ export class PaymentsController {
   }
 
   // Lo llama Mercado Pago (sin JWT). Acepta el formato del body y el de query string.
-  // Responde 200 al instante y procesa en segundo plano: MP reintenta si tardamos.
+  // Responde 200 recién cuando el aviso quedó procesado. Si algo falla, el error
+  // llega a Mercado Pago para que lo vuelva a enviar.
   @Post('webhook')
   @HttpCode(200)
-  webhook(
+  async webhook(
     @Body() body: MpWebhookBody,
     @Query() query: Record<string, string>,
     @Headers('x-signature') signature?: string,
@@ -63,8 +64,7 @@ export class PaymentsController {
     // Si hay MP_WEBHOOK_SECRET configurado, una firma inválida corta con 401.
     this.paymentsService.validarFirmaWebhook(signature, requestId, id);
 
-    // procesarNotificacion captura todos sus errores; no hay unhandled rejection.
-    void this.paymentsService.procesarNotificacion(tipo, id);
+    await this.paymentsService.procesarNotificacion(tipo, id);
 
     return { received: true };
   }

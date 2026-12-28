@@ -23,8 +23,8 @@ describe('PaymentsController', () => {
     controller = module.get<PaymentsController>(PaymentsController);
   });
 
-  it('acknowledges the webhook immediately and processes it in the background', () => {
-    const result = controller.webhook(
+  it('acknowledges the webhook once the notice was processed', async () => {
+    const result = await controller.webhook(
       { type: 'payment', data: { id: 123 } },
       {},
     );
@@ -41,24 +41,32 @@ describe('PaymentsController', () => {
     );
   });
 
-  it('rejects an invalid signature before processing', () => {
+  it('rejects an invalid signature before processing', async () => {
     payments.validarFirmaWebhook.mockImplementationOnce(() => {
       throw new UnauthorizedException('Firma del webhook inválida');
     });
 
-    expect(() =>
+    await expect(
       controller.webhook(
         { type: 'payment', data: { id: 123 } },
         {},
         'ts=1,v1=deadbeef',
         'req-1',
       ),
-    ).toThrow(UnauthorizedException);
+    ).rejects.toThrow(UnauthorizedException);
     expect(payments.procesarNotificacion).not.toHaveBeenCalled();
   });
 
-  it('accepts the query string format used by Mercado Pago', () => {
-    controller.webhook({}, { topic: 'payment', id: '456' });
+  it('returns the error to Mercado Pago so it sends the notice again', async () => {
+    payments.procesarNotificacion.mockRejectedValueOnce(new Error('base caída'));
+
+    await expect(
+      controller.webhook({ type: 'payment', data: { id: 123 } }, {}),
+    ).rejects.toThrow('base caída');
+  });
+
+  it('accepts the query string format used by Mercado Pago', async () => {
+    await controller.webhook({}, { topic: 'payment', id: '456' });
 
     expect(payments.procesarNotificacion).toHaveBeenCalledWith(
       'payment',
@@ -66,8 +74,8 @@ describe('PaymentsController', () => {
     );
   });
 
-  it('ignores notifications without a payment id', () => {
-    const result = controller.webhook({ type: 'payment' }, {});
+  it('ignores notifications without a payment id', async () => {
+    const result = await controller.webhook({ type: 'payment' }, {});
 
     expect(result).toEqual({ received: true });
     expect(payments.procesarNotificacion).toHaveBeenCalledWith(

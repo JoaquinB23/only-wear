@@ -14,7 +14,7 @@ description: Usar al tocar preferencias, webhook, sincronización de pagos o ped
    - `notification_url` solo si existe `API_PUBLIC_URL`.
 3. Si la preferencia falla o falta `MP_ACCESS_TOKEN`, el pedido huérfano se pasa a `CANCELADO` y se restaura el stock en una transacción. La respuesta es `503` si falta el token y `502` si Mercado Pago falla.
 4. Se guardan `mpPreferenceId` y `mpPreferenceExpiresAt` con un `updateMany` condicional; si el pedido dejó de estar `PENDIENTE`, la preferencia recién creada se vence.
-5. `POST /payments/webhook` (sin JWT) responde `200` al instante y procesa en segundo plano. Acepta body (`type`, `data.id`) o query (`topic`, `data.id`, `id`).
+5. `POST /payments/webhook` (sin JWT) procesa el aviso y después responde `200`; ante una falla devuelve `5xx` para que Mercado Pago reintente. Cada 15 minutos `ConciliacionService` busca pagos sin aviso y cancela los pedidos sin pago 24 horas después de vencer el link. Acepta body (`type`, `data.id`) o query (`topic`, `data.id`, `id`).
 6. `GET /payments/sync?paymentId=...` (JWT) permite sincronizar manualmente al volver del checkout.
 7. `frontend/src/app/checkout/resultado/page.tsx` lee `payment_id`/`collection_id` y llama a `syncPayment`.
 
