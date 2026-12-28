@@ -115,6 +115,22 @@ export default function AdminOrdersPage() {
     }
   }
 
+  async function resolveReview(order: Pedido): Promise<void> {
+    if (!window.confirm("¿Ya revisaste este pago en Mercado Pago y devolviste el dinero si correspondía?")) return;
+
+    setUpdatingId(order.id);
+    setNotice(null);
+    try {
+      const updated = await apiService.resolverRevisionPago(order.id);
+      setOrders((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+      setNotice({ kind: "ok", text: `El pago del pedido ${order.id.slice(0, 8)} quedó como revisado.` });
+    } catch (error) {
+      setNotice({ kind: "error", text: `No se pudo marcar el pago como revisado. ${errorMessage(error)}` });
+    } finally {
+      setUpdatingId("");
+    }
+  }
+
   async function cancelOrder(order: Pedido): Promise<void> {
     const confirmado = window.confirm(
       `¿Cancelar el pedido #${order.id.slice(0, 8)}? El stock de las prendas vuelve al catálogo.`,
@@ -211,10 +227,16 @@ export default function AdminOrdersPage() {
                     }).format(new Date(order.createdAt))}
                   </span>
                 </div>
-                {order.revisionPago && (
+                {order.revisionPago && !order.revisionResueltaAt && (
                   <div className="ow-notice ow-error-notice" role="alert">
                     <span><strong>Pago a revisar:</strong> {order.revisionPago}</span>
+                    <button type="button" disabled={updatingId === order.id} onClick={() => void resolveReview(order)}>
+                      Marcar como revisado
+                    </button>
                   </div>
+                )}
+                {order.revisionPago && order.revisionResueltaAt && (
+                  <p className="ow-order-address">Pago ya revisado: {order.revisionPago}</p>
                 )}
                 <div className="ow-order-card-body">
                   <div className="ow-order-items">
@@ -300,6 +322,7 @@ export default function AdminOrdersPage() {
       <p className="ow-admin-disclaimer">
         Las transiciones siguen el flujo Pendiente → Pagado → En producción → Enviado → Entregado.
         Un pedido pendiente también se puede cancelar: el stock vuelve al catálogo.
+        Los pedidos de Mercado Pago sin pagar se cancelan solos 24 horas después de vencer el link de pago.
       </p>
     </AdminShell>
   );

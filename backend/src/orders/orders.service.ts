@@ -140,6 +140,19 @@ export class OrdersService {
     return this.findOne(id);
   }
 
+  /** Marca como atendido el pago a revisar. La nota se conserva como historial. */
+  async resolverRevision(id: string) {
+    const { count } = await this.prisma.pedido.updateMany({
+      where: { id, revisionPago: { not: null }, revisionResueltaAt: null },
+      data: { revisionResueltaAt: new Date() },
+    });
+    const pedido = await this.findOne(id);
+    if (count === 0) {
+      throw new ConflictException('Este pedido no tiene pagos pendientes de revisión.');
+    }
+    return pedido;
+  }
+
   /**
    * Cancela un pedido pendiente y devuelve el stock de los ítems de catálogo.
    * Solo se permite desde PENDIENTE: si ya se pagó, hace falta un reembolso

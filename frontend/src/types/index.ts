@@ -139,6 +139,7 @@ export interface Pedido {
   mpPreferenceId?: string | null;
   mpPreferenceExpiresAt?: string | null;
   revisionPago?: string | null;
+  revisionResueltaAt?: string | null;
 }
 
 // Autenticación

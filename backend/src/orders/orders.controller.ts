@@ -59,6 +59,14 @@ export class OrdersController {
     return this.ordersService.updateStatus(id, dto.estado);
   }
 
+  @Post(':id/revision-resuelta')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Rol.ADMINISTRADOR)
+  resolverRevision(@Param('id', ParseUUIDPipe) id: string) {
+    return this.ordersService.resolverRevision(id);
+  }
+
   // Dueño o administrador. Solo desde PENDIENTE; devuelve el stock de catálogo.
   @Post(':id/cancel')
   @HttpCode(200)
