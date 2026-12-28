@@ -291,6 +291,10 @@ export class ApiService {
     });
   }
 
+  async reenviarMailPedido(id: string): Promise<Pedido> {
+    return this.request<Pedido>(`/orders/${id}/mail`, { method: "POST" });
+  }
+
   async resolverRevisionPago(id: string): Promise<Pedido> {
     return this.request<Pedido>(`/orders/${id}/revision-resuelta`, { method: "POST" });
   }

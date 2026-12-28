@@ -3,7 +3,7 @@
 import { artworkStyle, shirtImage, shirtTones } from "@/lib/shirt-preview";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Check, Clock3, LoaderCircle, MapPin, PackageCheck, Truck, X } from "lucide-react";
+import { ArrowRight, Check, Clock3, LoaderCircle, Mail, MapPin, PackageCheck, Truck, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
@@ -100,16 +100,30 @@ export default function AdminOrdersPage() {
     try {
       const updated = await apiService.updatePedidoStatus(order.id, { estado: nextStatus });
       setOrders((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
-      setNotice({
-        kind: "ok",
-        text: `El pedido ${order.id.slice(0, 8)} avanzó a ${statusLabels[nextStatus]}.`,
-      });
+      const avanzo = `El pedido ${order.id.slice(0, 8)} avanzó a ${statusLabels[nextStatus]}`;
+      setNotice(updated.ultimoMailEstado === updated.estado
+        ? { kind: "ok", text: `${avanzo} y le avisamos al cliente por mail.` }
+        : { kind: "error", text: `${avanzo}, pero el mail no salió. Podés enviarlo desde el pedido.` });
     } catch (error) {
       // Incluye el 409 del backend con la transición permitida.
       setNotice({
         kind: "error",
         text: `No se pudo actualizar el pedido. ${errorMessage(error)}`,
       });
+    } finally {
+      setUpdatingId("");
+    }
+  }
+
+  async function sendMail(order: Pedido): Promise<void> {
+    setUpdatingId(order.id);
+    setNotice(null);
+    try {
+      const updated = await apiService.reenviarMailPedido(order.id);
+      setOrders((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+      setNotice({ kind: "ok", text: `Enviamos el mail del pedido ${order.id.slice(0, 8)}.` });
+    } catch (error) {
+      setNotice({ kind: "error", text: errorMessage(error) });
     } finally {
       setUpdatingId("");
     }
@@ -300,6 +314,16 @@ export default function AdminOrdersPage() {
                         <span className="ow-cancelled-label"><X size={15} /> Pedido cancelado</span>
                       ) : (
                         <span className="ow-delivered-label"><Check size={15} /> Pedido entregado</span>
+                      )}
+                      {order.estado !== "CANCELADO" && (
+                        <button
+                          type="button"
+                          title={order.ultimoMailEstado === order.estado ? "El cliente ya recibió el aviso de este estado" : "Todavía no salió el aviso de este estado"}
+                          disabled={updatingId === order.id}
+                          onClick={() => void sendMail(order)}
+                        >
+                          <Mail size={15} /> {order.ultimoMailEstado === order.estado ? "Reenviar mail" : "Enviar mail"}
+                        </button>
                       )}
                       {order.estado === "PENDIENTE" && (
                         <button

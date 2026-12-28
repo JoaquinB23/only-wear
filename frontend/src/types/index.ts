@@ -138,6 +138,7 @@ export interface Pedido {
   mpPaymentId?: string | null;
   mpPreferenceId?: string | null;
   mpPreferenceExpiresAt?: string | null;
+  ultimoMailEstado?: EstadoPedido | null;
   revisionPago?: string | null;
   revisionResueltaAt?: string | null;
 }
