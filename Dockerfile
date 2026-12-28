@@ -1,3 +1,4 @@
+# Imagen de la API para Railway. Está en la raíz porque ahí la detecta sin railway.toml.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY backend/package*.json ./
@@ -18,4 +19,5 @@ COPY --from=build /app/prisma.config.ts ./
 COPY shared/zona-cobertura.json /shared/zona-cobertura.json
 RUN mkdir -p uploads && chown node:node uploads
 USER node
-CMD ["node", "dist/main.js"]
+# Las migraciones corren acá para no depender del paso previo de Railway.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]
