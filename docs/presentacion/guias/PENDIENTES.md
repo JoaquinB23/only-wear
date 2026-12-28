@@ -7,8 +7,7 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 - Mercado Pago sandbox funcionó en desarrollo. Queda registrar la compra completa en el dominio de presentación y el vencimiento efectivo de una preferencia.
 - La lógica está cubierta con Jest y el SDK mockeado (`backend/src/payments/payments.service.spec.ts`).
 - **Reembolsos manuales.** Un pago aprobado sobre un pedido `CANCELADO`, con monto distinto o duplicado no se reembolsa automáticamente. Queda registrado en `revisionPago` y hay que revisarlo desde Mercado Pago.
-- **Checkouts abandonados.** Solo se cancelan los pedidos huérfanos cuando falla la creación de la preferencia. Un pedido `PENDIENTE` cuyo pago nunca se completa sigue reservando stock hasta que el cliente o un administrador lo cancele. Un job de expiración queda fuera de v1.
-- No hay conciliación automática entre pagos de Mercado Pago y pedidos más allá del webhook y `GET /payments/sync`.
+- **Pedidos en efectivo abandonados.** Reservan stock hasta que el cliente o un administrador los cancele. Los de Mercado Pago vencen solos.
 
 ## Cloudinary y archivos
 

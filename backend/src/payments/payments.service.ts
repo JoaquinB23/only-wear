@@ -17,6 +17,12 @@ import { restaurarStock } from '../orders/order-stock';
 
 const DEFAULT_PREFERENCE_TTL_MINUTES = 30;
 const MAX_PREFERENCE_TTL_MINUTES = 24 * 60;
+const MP_TIMEOUT_MS = 10_000;
+// Tiempo que un pedido sin pagar conserva el stock después de vencer su link.
+const HORAS_RESERVA = 24;
+const MAX_PEDIDOS_POR_REPASO = 50;
+// Con cualquier otro estado el pago todavía puede acreditarse.
+const ESTADOS_PAGO_CERRADO = ['rejected', 'cancelled', 'refunded', 'charged_back'];
 
 interface PagoMp {
   id?: number | string;
@@ -42,7 +48,10 @@ export class PaymentsService {
           'Mercado Pago no está configurado (falta MP_ACCESS_TOKEN)',
         );
       }
-      this.mpClient = new MercadoPagoConfig({ accessToken });
+      this.mpClient = new MercadoPagoConfig({
+        accessToken,
+        options: { timeout: MP_TIMEOUT_MS },
+      });
     }
     return this.mpClient;
   }
@@ -73,6 +82,15 @@ export class PaymentsService {
     // Si había una preferencia anterior, se vence antes de emitir otra:
     // así no quedan links de pago activos en paralelo.
     if (pedido.mpPreferenceId) {
+      const situacion = await this.revisarPagosDelPedido(pedido.id);
+      if (situacion === 'aprobado') {
+        throw new ConflictException('Ya recibimos un pago de este pedido. Actualizá la página para ver su estado.');
+      }
+      if (situacion === 'en_proceso') {
+        throw new ConflictException(
+          'Tu pago anterior todavía se está procesando. Esperá la confirmación antes de volver a pagar.',
+        );
+      }
       await this.expirarPreferencia(pedido.mpPreferenceId, 'reemplazo por reintento');
     }
 
@@ -193,6 +211,96 @@ export class PaymentsService {
     }
   }
 
+  /**
+   * Repasa los pedidos de Mercado Pago sin pagar. Recupera los pagos aprobados
+   * cuyo aviso se perdió y cancela los abandonados para liberar su stock.
+   * Si no se puede consultar el pago, el pedido queda como está.
+   */
+  async conciliarPendientes(): Promise<void> {
+    if (!process.env.MP_ACCESS_TOKEN) return;
+
+    const pendientes = await this.prisma.pedido.findMany({
+      where: {
+        estado: EstadoPedido.PENDIENTE,
+        metodoPago: MetodoPago.MERCADO_PAGO,
+        mpPaymentId: null,
+      },
+      orderBy: { createdAt: 'asc' },
+      take: MAX_PEDIDOS_POR_REPASO,
+    });
+    const limite = Date.now() - HORAS_RESERVA * 60 * 60_000;
+
+    for (const pedido of pendientes) {
+      try {
+        const situacion = await this.revisarPagosDelPedido(pedido.id);
+        const vencimiento = pedido.mpPreferenceExpiresAt ?? pedido.createdAt;
+        if (situacion !== 'sin_pago' || vencimiento.getTime() > limite) continue;
+
+        // La preferencia en el where evita cancelar si el cliente acaba de reintentar.
+        if (await this.cancelarSinPago(pedido.id, { mpPreferenceId: pedido.mpPreferenceId })) {
+          this.logger.log(`Pedido ${pedido.id} vencido sin pago: se canceló y se liberó el stock.`);
+        }
+      } catch (error) {
+        this.logger.warn(`No se pudo conciliar el pedido ${pedido.id}: ${(error as Error).message}`);
+      }
+    }
+  }
+
+  /** Busca en Mercado Pago los pagos del pedido y registra los aprobados. */
+  private async revisarPagosDelPedido(
+    pedidoId: string,
+  ): Promise<'aprobado' | 'en_proceso' | 'sin_pago'> {
+    let pagos: PagoMp[];
+    try {
+      const respuesta = await new Payment(this.mp).search({
+        options: { external_reference: pedidoId },
+      });
+      if (!Array.isArray(respuesta.results)) throw new Error('respuesta sin resultados');
+      // Se vuelve a filtrar: nunca se aplica a un pedido el pago de otro.
+      pagos = respuesta.results.filter((pago) => pago.external_reference === pedidoId);
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
+      this.logger.error(`Error buscando pagos del pedido ${pedidoId}: ${(error as Error).message}`);
+      throw new BadGatewayException('No se pudo consultar el pago en Mercado Pago. Intentá de nuevo en unos minutos.');
+    }
+
+    const aprobados = pagos.filter((pago) => pago.status === 'approved');
+    for (const pago of aprobados) {
+      const pedido = await this.prisma.pedido.findUnique({ where: { id: pedidoId } });
+      if (pedido) await this.registrarPagoAprobado(pedido, pago);
+    }
+    if (aprobados.length > 0) return 'aprobado';
+
+    return pagos.some((pago) => !ESTADOS_PAGO_CERRADO.includes(pago.status ?? ''))
+      ? 'en_proceso'
+      : 'sin_pago';
+  }
+
+  /** Cancela un pedido pendiente sin pago y devuelve su stock, una sola vez. */
+  private cancelarSinPago(
+    pedidoId: string,
+    condicion: { mpPreferenceId?: string | null } = {},
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const pedido = await tx.pedido.findUnique({
+        where: { id: pedidoId },
+        include: { items: true },
+      });
+      if (!pedido || pedido.estado !== EstadoPedido.PENDIENTE || pedido.mpPaymentId) {
+        return false;
+      }
+
+      const cancelado = await tx.pedido.updateMany({
+        where: { id: pedidoId, estado: EstadoPedido.PENDIENTE, mpPaymentId: null, ...condicion },
+        data: { estado: EstadoPedido.CANCELADO },
+      });
+      if (cancelado.count === 0) return false;
+
+      await restaurarStock(tx, pedido.items);
+      return true;
+    });
+  }
+
   /** Cancela el pedido recién creado y devuelve su stock (limpieza de huérfanos). */
   private async cancelarPedidoHuerfano(pedidoId: string, causa: unknown): Promise<void> {
     const motivo = causa instanceof Error ? causa.message : String(causa);
@@ -201,23 +309,7 @@ export class PaymentsService {
     );
 
     try {
-      await this.prisma.$transaction(async (tx) => {
-        const pedido = await tx.pedido.findUnique({
-          where: { id: pedidoId },
-          include: { items: true },
-        });
-        if (!pedido || pedido.estado !== EstadoPedido.PENDIENTE || pedido.mpPaymentId) {
-          return;
-        }
-
-        const cancelado = await tx.pedido.updateMany({
-          where: { id: pedidoId, estado: EstadoPedido.PENDIENTE, mpPaymentId: null },
-          data: { estado: EstadoPedido.CANCELADO },
-        });
-        if (cancelado.count === 0) return;
-
-        await restaurarStock(tx, pedido.items);
-      });
+      await this.cancelarSinPago(pedidoId);
     } catch (error) {
       this.logger.error(
         `No se pudo cancelar el pedido huérfano ${pedidoId}: ${(error as Error).message}`,
@@ -277,13 +369,15 @@ export class PaymentsService {
     }
   }
 
-  // Lo llama el webhook. Nunca lanza error: Mercado Pago solo necesita un 200.
+  // Lo llama el webhook. Los errores se propagan para que Mercado Pago reintente,
+  // salvo los avisos sin pago o pedido conocido: repetirlos no cambia nada.
   async procesarNotificacion(tipo?: string, paymentId?: string) {
     if (tipo !== 'payment' || !paymentId) return; // ignoramos otros tipos de aviso
     try {
       await this.sincronizarPago(paymentId);
     } catch (error) {
       this.logger.error(`No se pudo procesar el pago ${paymentId}: ${(error as Error).message}`);
+      if (!(error instanceof NotFoundException)) throw error;
     }
   }
 
@@ -337,7 +431,7 @@ export class PaymentsService {
    * - Cualquier otro estado: no retrocede; solo completa/audita el pago.
    */
   private async registrarPagoAprobado(
-    pedido: { id: string; estado: EstadoPedido; total: { toNumber(): number }; mpPaymentId: string | null },
+    pedido: { id: string; estado: EstadoPedido; total: { toNumber(): number }; mpPaymentId: string | null; revisionPago: string | null },
     pago: PagoMp,
   ): Promise<void> {
     const paymentId = String(pago.id ?? '');
@@ -355,7 +449,7 @@ export class PaymentsService {
       );
       await this.prisma.pedido.updateMany({
         where: { id: pedido.id, estado: EstadoPedido.CANCELADO },
-        data: { mpPaymentId: paymentId, revisionPago: nota },
+        data: { mpPaymentId: paymentId, revisionPago: nota, revisionResueltaAt: null },
       });
       return;
     }
@@ -365,7 +459,7 @@ export class PaymentsService {
       this.logger.error(`Monto distinto en pedido ${pedido.id}: pagado ${monto}, esperado ${esperado}`);
       await this.prisma.pedido.updateMany({
         where: { id: pedido.id, estado: pedido.estado },
-        data: { mpPaymentId: paymentId, revisionPago: nota },
+        data: { mpPaymentId: paymentId, revisionPago: nota, revisionResueltaAt: null },
       });
       return;
     }
@@ -373,10 +467,12 @@ export class PaymentsService {
     if (pedido.estado !== EstadoPedido.PENDIENTE) {
       if (pedido.mpPaymentId && pedido.mpPaymentId !== paymentId) {
         const nota = `Pago adicional ${paymentId} aprobado sobre un pedido ya pagado con ${pedido.mpPaymentId}. Revisar posible duplicado y reembolso.`;
+        // El mismo aviso repetido no reabre una revisión ya resuelta.
+        if (pedido.revisionPago === nota) return;
         this.logger.error(`Pedido ${pedido.id}: ${nota}`);
         await this.prisma.pedido.updateMany({
           where: { id: pedido.id },
-          data: { revisionPago: nota },
+          data: { revisionPago: nota, revisionResueltaAt: null },
         });
       } else if (!pedido.mpPaymentId) {
         // Idempotente: el pedido ya avanzó, solo completamos el id del pago.
@@ -389,9 +485,17 @@ export class PaymentsService {
     }
 
     // updateMany con estado PENDIENTE: si llegan dos avisos a la vez, solo uno actualiza.
-    await this.prisma.pedido.updateMany({
+    const pagado = await this.prisma.pedido.updateMany({
       where: { id: pedido.id, estado: EstadoPedido.PENDIENTE },
       data: { estado: EstadoPedido.PAGADO, mpPaymentId: paymentId },
     });
+    if (pagado.count > 0) return;
+
+    // El pedido cambió en el medio (por ejemplo, lo cancelaron): se vuelve a leer
+    // para que el pago quede registrado según su estado actual.
+    const actual = await this.prisma.pedido.findUnique({ where: { id: pedido.id } });
+    if (actual && actual.estado !== EstadoPedido.PENDIENTE) {
+      await this.registrarPagoAprobado(actual, pago);
+    }
   }
 }

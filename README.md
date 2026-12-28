@@ -228,6 +228,7 @@ Las posiciones se expresan en porcentaje (0 a 100) y la escala entre `0.5` y `1.
 | `GET` | `/orders/mine` | Requiere JWT. Lista los pedidos del usuario autenticado, del más reciente al más viejo. |
 | `GET` | `/orders/:id` | Requiere JWT. Devuelve el pedido si pertenece al usuario o si quien consulta es administrador. |
 | `PATCH` | `/orders/:id/status` | Solo administrador. Cambia el estado del pedido según las transiciones permitidas. Rechaza `CANCELADO` con `409`. |
+| `POST` | `/orders/:id/revision-resuelta` | Solo administrador. Marca como atendido un pago a revisar; conserva la nota. |
 | `POST` | `/orders/:id/cancel` | Requiere JWT. El dueño o un administrador cancela un pedido `PENDIENTE`; devuelve el stock y responde `409` si el pedido ya no está pendiente. |
 
 Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO`, `ENTREGADO` y `CANCELADO`. El alta de pedidos se hace con `POST /checkout`.
@@ -240,7 +241,7 @@ Los estados posibles son `PENDIENTE`, `PAGADO`, `EN_PRODUCCION`, `ENVIADO`, `ENT
 | --- | --- | --- |
 | `POST` | `/checkout` | Requiere JWT. Crea el pedido, valida stock y calcula el total en el servidor. Acepta ítems `CATALOGO` y `PERSONALIZADO`. |
 | `POST` | `/payments/preference` | Requiere JWT. Recibe `{ "pedidoId": "uuid" }` y devuelve el link de Checkout Pro con vencimiento. |
-| `POST` | `/payments/webhook` | Notificación de Mercado Pago (sin JWT). Responde `200` al instante y procesa en segundo plano. |
+| `POST` | `/payments/webhook` | Notificación de Mercado Pago (sin JWT). Responde `200` después de procesarla; ante una falla devuelve error para recibirla otra vez. |
 | `GET` | `/payments/sync?paymentId=...` | Sincroniza el estado de un pago con el pedido. |
 
 Un ítem `CATALOGO` debe enviar solo `talleProductoId`; un ítem `PERSONALIZADO`, solo `disenioPersonalizadoId`. El checkout vuelve a validar que el diseño pertenezca al usuario y recalcula el precio fijo desde `PrecioRemeraLisa`, sin confiar en el precio guardado en el diseño.
@@ -260,11 +261,12 @@ Se aplica con `npx prisma migrate deploy`. El compose ya usa ese comando; no se 
 1. `POST /checkout` crea el pedido `PENDIENTE` y descuenta el stock.
 2. `POST /payments/preference` crea la preferencia con `expires: true` y una ventana de `MP_PREFERENCE_TTL_MINUTES` (por defecto 30 minutos). Guarda `mpPreferenceId` y `mpPreferenceExpiresAt` en el pedido.
 3. Si Mercado Pago falla o falta `MP_ACCESS_TOKEN`, el pedido huérfano se pasa a `CANCELADO` en una transacción y se restaura el stock con el mismo helper que usa la cancelación manual. La API responde `503` si falta el token y `502` si Mercado Pago falla.
-4. `POST /payments/webhook` responde `200` y procesa la notificación en segundo plano. El estado del pago se consulta siempre a Mercado Pago; no se confía en el body. Si `MP_WEBHOOK_SECRET` está configurado, valida `x-signature` y rechaza con `401` una firma inválida.
+4. `POST /payments/webhook` procesa la notificación y recién entonces responde `200`. Si falla, devuelve un error para que Mercado Pago la reenvíe. El estado del pago se consulta siempre a Mercado Pago; no se confía en el body. Si `MP_WEBHOOK_SECRET` está configurado, valida `x-signature` y rechaza con `401` una firma inválida.
 5. El pedido pasa a `PAGADO` solo si el pago está `approved`, el monto coincide con el total del servidor y el pedido sigue `PENDIENTE`. Las actualizaciones son condicionales (`updateMany`) para que sean idempotentes.
 6. Si llega un pago `approved` sobre un pedido `CANCELADO`, no se cambia el estado ni se toca el stock: se guarda `mpPaymentId` y una nota en `revisionPago` para revisar y reembolsar manualmente. El webhook igual responde `200`.
 7. Al cancelar un pedido con preferencia, se intenta vencer la preferencia en Mercado Pago (`Preference.update`, best-effort). Si Mercado Pago no responde, la cancelación se completa igual y el webhook queda como segunda barrera.
 8. Un pago con monto distinto no marca el pedido como pagado; queda la nota en `revisionPago`.
+9. Al arrancar y cada 15 minutos, la API busca en Mercado Pago los pagos de los pedidos pendientes: recupera los aprobados sin aviso y cancela los que siguen sin pago 24 horas después de vencer el link.
 
 Los detalles de estados, errores y casos no cubiertos están en `docs/presentacion/guias/PEDIDOS-Y-PAGOS.md`.
 

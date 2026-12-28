@@ -38,6 +38,10 @@ const preferenceUpdate = jest.fn<
 >();
 const paymentGet = jest.fn<(request: { id: string }) => Promise<PagoMpMock>>();
 
+const paymentSearch = jest.fn<
+  (request: unknown) => Promise<{ results?: PagoMpMock[] }>
+>();
+
 // Se mockea el SDK antes de importar el servicio: así no se llama a Mercado Pago.
 jest.unstable_mockModule('mercadopago', () => ({
   MercadoPagoConfig: class {
@@ -49,6 +53,7 @@ jest.unstable_mockModule('mercadopago', () => ({
   },
   Payment: class {
     get = paymentGet;
+    search = paymentSearch;
   },
 }));
 
@@ -79,6 +84,7 @@ function pedidoBase(overrides: Record<string, unknown> = {}) {
 describe('PaymentsService', () => {
   const prisma = {
     pedido: {
+      findMany: jest.fn(),
       findUnique: jest.fn(),
       updateMany: jest.fn(),
     },
@@ -104,6 +110,7 @@ describe('PaymentsService', () => {
       async (callback: (tx: typeof prisma) => Promise<unknown>) =>
         callback(prisma),
     );
+    paymentSearch.mockResolvedValue({ results: [] });
     prisma.talleProducto.findMany.mockResolvedValue([]);
     prisma.pedido.updateMany.mockResolvedValue({ count: 1 });
     prisma.talleProducto.updateMany.mockResolvedValue({ count: 1 });
@@ -200,6 +207,22 @@ describe('PaymentsService', () => {
         expect.objectContaining({ id: 'pref-vieja' }),
       );
       expect(preferenceCreate).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not open a second payment while the previous one is alive', async () => {
+      prisma.pedido.findUnique.mockResolvedValue(pedidoBase({ mpPreferenceId: 'pref-vieja' }));
+      for (const status of ['in_process', 'approved']) {
+        paymentSearch.mockResolvedValue({
+          results: [{ id: 5, status, external_reference: 'pedido-1', transaction_amount: 100 }],
+        });
+        await expect(service.crearPreferencia('usuario-1', 'pedido-1')).rejects.toThrow(
+          ConflictException,
+        );
+      }
+      expect(preferenceCreate).not.toHaveBeenCalled();
+      expect(prisma.pedido.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { estado: EstadoPedido.PAGADO, mpPaymentId: '5' } }),
+      );
     });
 
     it('rejects orders from another user without calling Mercado Pago', async () => {
@@ -437,6 +460,26 @@ describe('PaymentsService', () => {
       expect(data.revisionPago).toContain('duplicado');
     });
 
+    it('leaves a review if the order is cancelled while the payment is applied', async () => {
+      prisma.pedido.findUnique
+        .mockResolvedValueOnce(pedidoBase())
+        .mockResolvedValue(pedidoBase({ estado: EstadoPedido.CANCELADO }));
+      prisma.pedido.updateMany.mockResolvedValueOnce({ count: 0 });
+      paymentGet.mockResolvedValue({
+        id: 123, status: 'approved', external_reference: 'pedido-1', transaction_amount: 100,
+      });
+
+      await service.sincronizarPago('123');
+
+      expect(prisma.pedido.updateMany).toHaveBeenLastCalledWith({
+        where: { id: 'pedido-1', estado: EstadoPedido.CANCELADO },
+        data: expect.objectContaining({
+          mpPaymentId: '123',
+          revisionPago: expect.stringContaining('reembolso manual'),
+        }),
+      });
+    });
+
     it('rejects a missing payment id with 400', async () => {
       await expect(service.sincronizarPago('   ')).rejects.toThrow(
         BadRequestException,
@@ -522,12 +565,119 @@ describe('PaymentsService', () => {
       expect(paymentGet).not.toHaveBeenCalled();
     });
 
-    it('never throws: the webhook must always get a 200', async () => {
+    it('propagates failures so Mercado Pago retries', async () => {
       paymentGet.mockRejectedValue(new Error('MP caído'));
 
       await expect(
         service.procesarNotificacion('payment', '123'),
+      ).rejects.toThrow(BadGatewayException);
+    });
+
+    it('accepts notices of unknown payments: retrying does not help', async () => {
+      paymentGet.mockRejectedValue({ status: 404 });
+
+      await expect(
+        service.procesarNotificacion('payment', '123'),
       ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('conciliarPendientes', () => {
+    const hace = (horas: number) => new Date(Date.now() - horas * 60 * 60_000);
+    const cancelacion = expect.objectContaining({ data: { estado: EstadoPedido.CANCELADO } });
+
+    function pendiente(horas: number) {
+      const pedido = pedidoBase({
+        mpPreferenceId: 'pref-1',
+        mpPreferenceExpiresAt: hace(horas),
+        createdAt: hace(horas + 1),
+      });
+      prisma.pedido.findMany.mockResolvedValue([pedido]);
+      prisma.pedido.findUnique.mockResolvedValue(pedido);
+    }
+
+    it('cancels an abandoned order and restores its stock', async () => {
+      pendiente(25);
+      paymentSearch.mockResolvedValue({
+        results: [{ id: 1, status: 'rejected', external_reference: 'pedido-1' }],
+      });
+
+      await service.conciliarPendientes();
+
+      expect(prisma.pedido.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'pedido-1',
+          estado: EstadoPedido.PENDIENTE,
+          mpPaymentId: null,
+          mpPreferenceId: 'pref-1',
+        },
+        data: { estado: EstadoPedido.CANCELADO },
+      });
+      expect(prisma.talleProducto.updateMany).toHaveBeenCalledWith({
+        where: { id: 'talle-1' },
+        data: { stock: { increment: 2 } },
+      });
+    });
+
+    it('keeps the order during the 24 hours after the link expires', async () => {
+      pendiente(23);
+      await service.conciliarPendientes();
+      expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('recovers an approved payment whose notice was lost', async () => {
+      pendiente(25);
+      paymentSearch.mockResolvedValue({
+        results: [
+          { id: 7, status: 'approved', external_reference: 'pedido-1', transaction_amount: 100 },
+        ],
+      });
+
+      await service.conciliarPendientes();
+
+      expect(prisma.pedido.updateMany).toHaveBeenCalledWith({
+        where: { id: 'pedido-1', estado: EstadoPedido.PENDIENTE },
+        data: { estado: EstadoPedido.PAGADO, mpPaymentId: '7' },
+      });
+      expect(prisma.pedido.updateMany).not.toHaveBeenCalledWith(cancelacion);
+    });
+
+    it.each(['pending', 'in_process', 'authorized', 'in_mediation'])(
+      'does not cancel with a payment in %s',
+      async (status) => {
+        pendiente(100);
+        paymentSearch.mockResolvedValue({
+          results: [{ id: 1, status, external_reference: 'pedido-1' }],
+        });
+        await service.conciliarPendientes();
+        expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('ignores payments from another order', async () => {
+      pendiente(23);
+      paymentSearch.mockResolvedValue({
+        results: [
+          { id: 7, status: 'approved', external_reference: 'otro', transaction_amount: 100 },
+        ],
+      });
+      await service.conciliarPendientes();
+      expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('does not cancel when Mercado Pago cannot be consulted', async () => {
+      pendiente(100);
+      paymentSearch.mockRejectedValueOnce(new Error('MP caído'));
+      await service.conciliarPendientes();
+      paymentSearch.mockResolvedValueOnce({});
+      await service.conciliarPendientes();
+      expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('does nothing without a Mercado Pago token', async () => {
+      process.env.MP_ACCESS_TOKEN = '';
+      await service.conciliarPendientes();
+      expect(prisma.pedido.findMany).not.toHaveBeenCalled();
     });
   });
 

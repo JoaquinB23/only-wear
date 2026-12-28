@@ -78,11 +78,26 @@ Un pedido huérfano existente se puede limpiar con `POST /orders/:id/cancel`, qu
 
 `POST /payments/webhook` no requiere JWT. Acepta el formato de body (`{ type, data: { id } }`) y el de query string (`?topic=payment&id=...`).
 
-- Responde `200` inmediatamente y procesa en segundo plano. Mercado Pago reintenta si la respuesta tarda.
+- Procesa el aviso y después responde `200`. Las consultas a Mercado Pago tienen un límite de 10 segundos.
 - El estado del pago se consulta siempre a Mercado Pago (`Payment.get`); no se confía en el contenido de la notificación.
 - Si `MP_WEBHOOK_SECRET` está configurado, se valida el header `x-signature` (HMAC SHA256 sobre `id:{data.id};request-id:{x-request-id};ts:{ts};`). Una firma ausente o inválida responde `401` y no procesa nada.
 - Sin `MP_WEBHOOK_SECRET` la validación se omite y queda registrada como pendiente en los logs. **Pendiente**: configurar el secret y probar una notificación real firmada por Mercado Pago.
-- Los errores de procesamiento se loguean y no se propagan: una notificación válida siempre obtiene `200`.
+- Si falla la base o la consulta a Mercado Pago, responde `5xx` para que el aviso se reenvíe. Los avisos sin pago o pedido conocido reciben `200`.
+
+### Conciliación y pedidos abandonados
+
+Al arrancar la API y cada 15 minutos se repasan hasta 50 pedidos `PENDIENTE` de Mercado Pago, del más viejo al más nuevo:
+
+- Un pago aprobado se registra con las mismas reglas del webhook.
+- Un pago en proceso, como un cupón sin acreditar, conserva el pedido y el stock.
+- Sin pago, el pedido se cancela 24 horas después de vencer el link (o de crearse, si nunca tuvo link) y el stock vuelve al catálogo.
+- Si Mercado Pago no responde, el pedido no se toca.
+
+Los pedidos en efectivo no vencen solos. Antes de generar otro link para el mismo pedido se hace la misma búsqueda, y se rechaza con `409` si ya hay un pago aprobado o en proceso.
+
+### Pagos a revisar
+
+`POST /orders/:id/revision-resuelta` (administrador) guarda `revisionResueltaAt` y conserva la nota. Un problema nuevo en el mismo pedido vuelve a mostrar el aviso.
 
 ### Sincronización manual
 
@@ -121,6 +136,7 @@ Los updates usan `updateMany` con el estado esperado en el `where`, así dos not
 | `mpPreferenceId` | Identificador de la última preferencia creada. |
 | `mpPreferenceExpiresAt` | Fin de la ventana de la preferencia. |
 | `revisionPago` | Nota durable para pagos que requieren revisión o reembolso manual. |
+| `revisionResueltaAt` | Fecha en que el administrador marcó esa revisión como atendida. |
 
 ## Migraciones
 
@@ -128,6 +144,7 @@ Los updates usan `updateMany` con el estado esperado en el `where`, así dos not
 | --- | --- |
 | `20261101094336_pedido_cancelado` | Agrega `CANCELADO` al enum `EstadoPedido`. |
 | `20261101144823_mp_preferencia_revision` | Agrega `mpPreferenceId`, `mpPreferenceExpiresAt` y `revisionPago` a `Pedido`. |
+| `20261228190000_revision_pago_resuelta` | Agrega `revisionResueltaAt` a `Pedido`. |
 
 Al desplegar en cualquier entorno hay que aplicar las migraciones antes de arrancar la API:
 

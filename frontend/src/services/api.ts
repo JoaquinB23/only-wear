@@ -291,6 +291,10 @@ export class ApiService {
     });
   }
 
+  async resolverRevisionPago(id: string): Promise<Pedido> {
+    return this.request<Pedido>(`/orders/${id}/revision-resuelta`, { method: "POST" });
+  }
+
   // Cancelación por el dueño o un administrador; devuelve el stock al catálogo
   async cancelarPedido(id: string): Promise<Pedido> {
     return this.request<Pedido>(`/orders/${id}/cancel`, {

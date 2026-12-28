@@ -136,6 +136,7 @@ model Pedido {
   // Pago aprobado sobre un pedido que ya no admite pago (p. ej. CANCELADO):
   // queda registrado para revisión y reembolso manual.
   revisionPago          String?
+  revisionResueltaAt    DateTime? // El administrador ya revisó o reembolsó ese pago.
 }
 
 enum TipoItem {

@@ -73,6 +73,18 @@ describe('OrdersService', () => {
     });
   });
 
+  it('resolves a payment review once', async () => {
+    prisma.pedido.findUnique.mockResolvedValue({ id: 'order-id' });
+    prisma.pedido.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+
+    await expect(service.resolverRevision('order-id')).resolves.toEqual({ id: 'order-id' });
+    await expect(service.resolverRevision('order-id')).rejects.toThrow(ConflictException);
+    expect(prisma.pedido.updateMany).toHaveBeenCalledWith({
+      where: { id: 'order-id', revisionPago: { not: null }, revisionResueltaAt: null },
+      data: { revisionResueltaAt: expect.any(Date) },
+    });
+  });
+
   it('lets an admin read any order', async () => {
     prisma.pedido.findUnique.mockResolvedValue({
       id: 'order-id',
