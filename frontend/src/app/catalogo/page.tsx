@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService } from "@/services/api";
 import { toStoreProduct, type CatalogProduct } from "@/lib/catalog-products";
 import { formatARS } from "@/components/admin-shell";
@@ -32,7 +33,7 @@ export default function CatalogPage() {
       const data = await apiService.getProductos();
       setProducts(data.map(toStoreProduct));
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "No se pudo conectar con el catálogo.");
+      setLoadError(errorMessage(error, "No se pudo conectar con el catálogo."));
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +75,7 @@ export default function CatalogPage() {
     return (
       <div className="ow-store ow-empty-state">
         <h3>No pudimos conectar con la tienda.</h3>
-        <p>Revisá que la API y PostgreSQL estén iniciados. {loadError}</p>
+        <p>{loadError}</p>
         <button type="button" onClick={() => void loadProducts()}>Reintentar</button>
       </div>
     );

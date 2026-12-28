@@ -18,5 +18,10 @@ export function errorMessage(
     return error.message;
   }
 
+  // fetch rechaza con TypeError ("Failed to fetch") cuando no hay conexión.
+  if (error instanceof TypeError) {
+    return "No pudimos conectarnos. Revisá tu conexión e intentá de nuevo.";
+  }
+
   return error instanceof Error ? error.message : fallback;
 }

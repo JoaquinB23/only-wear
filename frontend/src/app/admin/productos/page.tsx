@@ -47,7 +47,7 @@ export default function AdminProductsPage() {
     try {
       setProducts(await apiService.getProductosAdmin());
     } catch (error) {
-      setLoadError(`No pudimos cargar los productos. Revisá que la API y PostgreSQL estén iniciados. ${errorMessage(error)}`);
+      setLoadError(`No pudimos cargar los productos. ${errorMessage(error)}`);
     } finally {
       setIsLoading(false);
     }
@@ -152,7 +152,7 @@ export default function AdminProductsPage() {
       setProducts((current) => editingProduct
         ? current.map((product) => product.id === saved.id ? saved : product)
         : [saved, ...current]);
-      setNotice(`"${saved.nombre}" se guardó en la base de datos y ya existe en el catálogo.`);
+      setNotice(`"${saved.nombre}" se guardó en el catálogo.`);
       setIsFormOpen(false);
       setForm(emptyForm);
       setEditingProduct(null);
@@ -166,7 +166,7 @@ export default function AdminProductsPage() {
   async function toggleFeatured(product: Producto) {
     try {
       if (typeof product.destacado !== "boolean") {
-        setNotice("La API de la tienda todavía no admite destacadas. Actualizá el despliegue del backend y volvé a cargar el panel.");
+        setNotice("Las destacadas todavía no están disponibles. Recargá el panel en unos minutos.");
         return;
       }
       const destacado = !product.destacado;
@@ -195,7 +195,7 @@ export default function AdminProductsPage() {
   return (
     <AdminShell>
       <div className="ow-admin-page-heading">
-        <div><span className="ow-eyebrow ow-eyebrow-dark">CATÁLOGO CONECTADO A POSTGRESQL</span><h1>Productos</h1><p>Los cambios se guardan en la base y aparecen en la tienda.</p></div>
+        <div><span className="ow-eyebrow ow-eyebrow-dark">CATÁLOGO DE LA TIENDA</span><h1>Productos</h1><p>Los cambios que guardes aparecen en la tienda.</p></div>
         <button type="button" className="ow-primary-button" onClick={openCreateForm}><Plus size={17} /> Nuevo producto</button>
       </div>
       <div className="ow-live-banner"><span className="ow-live-banner-dot" /><span>Conectado al catálogo de la tienda. Las imágenes se optimizan y guardan junto al producto.</span></div>
@@ -208,7 +208,7 @@ export default function AdminProductsPage() {
       </div>
       <div className="ow-product-admin-list">
         {isLoading ? (
-          <div className="ow-products-loading"><LoaderCircle size={20} /> Cargando productos de la base de datos...</div>
+          <div className="ow-products-loading"><LoaderCircle size={20} /> Cargando productos...</div>
         ) : products.length === 0 && !loadError ? (
           <div className="ow-products-loading">Todavía no hay productos. Creá el primero para publicarlo en la tienda.</div>
         ) : products.map((product) => {
@@ -231,7 +231,7 @@ export default function AdminProductsPage() {
           );
         })}
       </div>
-      <p className="ow-admin-disclaimer">Los productos y las imágenes se guardan en PostgreSQL; no se usan datos de ejemplo.</p>
+      <p className="ow-admin-disclaimer">Los productos ocultos no aparecen en la tienda.</p>
 
       {isFormOpen && (
         <div className="ow-modal-backdrop" role="presentation" onMouseDown={(event) => {
@@ -265,7 +265,7 @@ export default function AdminProductsPage() {
                 <label>Precio de la remera (ARS)<input required min="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="24900" /></label>
               </div>
               <label>Stock total<input required min="0" type="number" value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} placeholder="8" /></label>
-              <div className="ow-form-note"><ImagePlus size={15} /> La foto, el producto, sus talles y el stock se guardan en PostgreSQL.</div>
+              <div className="ow-form-note"><ImagePlus size={15} /> Al guardar se actualizan la foto, los talles y el stock.</div>
               <div className="ow-modal-actions"><button type="button" className="ow-cancel-button" onClick={() => setIsFormOpen(false)} disabled={isSaving}>Cancelar</button><button type="submit" className="ow-primary-button" disabled={isSaving}>{isSaving ? <LoaderCircle className="ow-spin" size={16} /> : <PackagePlus size={16} />} {isSaving ? "Guardando..." : "Guardar producto"}</button></div>
             </form>
           </section>

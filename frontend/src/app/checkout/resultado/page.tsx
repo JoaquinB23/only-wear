@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, LoaderCircle, X } from "lucide-react";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService, getToken } from "@/services/api";
 import type { EstadoPedido } from "@/types";
 
@@ -67,7 +68,7 @@ export default function CheckoutResultPage() {
         if (!isCurrent) return;
         setResult({
           kind: "error",
-          message: error instanceof Error ? error.message : "No se pudo verificar el pago.",
+          message: errorMessage(error, "No se pudo verificar el pago."),
         });
       }
     }

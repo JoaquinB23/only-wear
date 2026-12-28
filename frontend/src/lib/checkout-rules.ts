@@ -36,22 +36,16 @@ export function validarEntregaYPago({
   localidad,
   direccion,
 }: EntregaYPago): string | null {
-  if (metodoPago === "EFECTIVO") {
-    if (tipoEntrega !== "ENCUENTRO_LOCAL") {
-      return "El pago en efectivo solo aplica con encuentro local.";
-    }
-    if (!estaEnZona(localidad)) {
-      return `El pago en efectivo solo está disponible dentro de la zona de ${ZONA_NOMBRE}.`;
-    }
+  if (!estaEnZona(localidad)) {
+    return `Por ahora solo vendemos y entregamos en ${ZONA_NOMBRE}.`;
   }
 
-  if (tipoEntrega === "ENVIO_EN_EL_DIA") {
-    if (!estaEnZona(localidad)) {
-      return `El envío en el día solo está disponible dentro de la zona de ${ZONA_NOMBRE}.`;
-    }
-    if (!direccion?.trim()) {
-      return "La dirección es obligatoria para el envío en el día.";
-    }
+  if (metodoPago === "EFECTIVO" && tipoEntrega !== "ENCUENTRO_LOCAL") {
+    return "El pago en efectivo solo aplica con encuentro local.";
+  }
+
+  if (tipoEntrega === "ENVIO_EN_EL_DIA" && !direccion?.trim()) {
+    return "La dirección es obligatoria para el envío en el día.";
   }
 
   return null;

@@ -17,6 +17,9 @@ El plan y los requerimientos originales están enlazados en docs/README.md. El 2
   - El cliente nunca envía el precio. No agregues un precio confiado desde el frontend.
 - Si falta el precio fijo de la remera lisa, el checkout y `POST /disenios` responden `400`.
 
+## Zona de venta
+Desde el 28/12/2026 toda compra exige una localidad dentro de la zona de cobertura, sin importar el método de pago ni el tipo de entrega. El backend responde `400` fuera de la zona.
+
 ## RN-02 · Efectivo
 El pago `EFECTIVO` solo se acepta con `tipoEntrega = ENCUENTRO_LOCAL` y localidad dentro de la zona de cobertura. Si no, el backend responde `400`.
 

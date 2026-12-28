@@ -121,30 +121,21 @@ export class CheckoutService {
     });
   }
 
-  // RN-02 y RN-03
+  // La zona de cobertura rige para toda venta; RN-02 y RN-03 suman sus condiciones.
   private validarEntregaYPago(dto: CreateCheckoutDto) {
-    const enZona = ZONA_COBERTURA.includes(normalizar(dto.localidad));
-
-    if (dto.metodoPago === MetodoPago.EFECTIVO) {
-      if (dto.tipoEntrega !== TipoEntrega.ENCUENTRO_LOCAL) {
-        throw new BadRequestException('El pago en efectivo solo aplica con encuentro local');
-      }
-      if (!enZona) {
-        throw new BadRequestException(
-          `El pago en efectivo solo está disponible dentro de la zona de ${ZONA_NOMBRE}`,
-        );
-      }
+    if (!ZONA_COBERTURA.includes(normalizar(dto.localidad))) {
+      throw new BadRequestException(`Por ahora solo vendemos y entregamos en ${ZONA_NOMBRE}`);
     }
 
-    if (dto.tipoEntrega === TipoEntrega.ENVIO_EN_EL_DIA) {
-      if (!enZona) {
-        throw new BadRequestException(
-          `El envío en el día solo está disponible dentro de la zona de ${ZONA_NOMBRE}`,
-        );
-      }
-      if (!dto.direccion?.trim()) {
-        throw new BadRequestException('La dirección es obligatoria para el envío en el día');
-      }
+    if (
+      dto.metodoPago === MetodoPago.EFECTIVO &&
+      dto.tipoEntrega !== TipoEntrega.ENCUENTRO_LOCAL
+    ) {
+      throw new BadRequestException('El pago en efectivo solo aplica con encuentro local');
+    }
+
+    if (dto.tipoEntrega === TipoEntrega.ENVIO_EN_EL_DIA && !dto.direccion?.trim()) {
+      throw new BadRequestException('La dirección es obligatoria para el envío en el día');
     }
   }
 }

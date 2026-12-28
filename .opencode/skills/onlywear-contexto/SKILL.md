@@ -72,6 +72,8 @@ El backend lee `backend/.env`; Compose lee el `.env` de la raíz. No versionar n
 
 ## Estado actual
 
+**28/12/2026 · Salida al público, día 1.** El panel muestra tipo de entrega, dirección y pagos a revisar; las ventas excluyen cancelados; toda compra exige localidad dentro de la zona; se quitaron los textos técnicos de la interfaz. Commits 7ca5323, 48ac010, 05bb286 en `claude/vigilant-clarke-cmtuoz`, sin push. Backend 125/125, frontend 29/29, builds y lint aprobados. Compra mixta y recorrido del día 1 verificados en Chromium contra un PostgreSQL temporal, ya eliminado. No se probó Mercado Pago real ni el despliegue. Pendiente día 2: webhook confiable y vencimiento de pedidos abandonados. Sigue sin haber forma de marcar un pago a revisar como resuelto.
+
 **11/12/2026 · Contacto en pedidos.** El panel de administración muestra el correo de la cuenta y permite escribirle al cliente, incluso después de avanzar o cancelar el pedido. Commit funcional fdfbbd9. Backend 122/122 y frontend 25/25, ambos builds y lint aprobados con avisos de imágenes en frontend. Pendiente de verificación manual con una aplicación de correo configurada.
 
 - 11/12/2026 · Respaldo de estampas en PostgreSQL cuando Cloudinary no está disponible. El panel avisa si falta la imagen. Queda verificar la migración y el despliegue en producción. Compilaron API y frontend; pasaron 122 tests de backend y 25 de frontend. Se probó en Edge la carga por HTTP y el error 404 con respuestas simuladas. PostgreSQL local estaba apagado.

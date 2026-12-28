@@ -14,6 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService, getDesignImageUrl, getToken } from "@/services/api";
 import {
   DESIGN_SCALE_STEP,
@@ -245,7 +246,7 @@ export default function PersonalizadorPage() {
       setMessage("Diseño guardado y agregado al carrito. Podés seguir personalizando.");
     } catch (error) {
       setDesignError(
-        error instanceof Error ? error.message : "No se pudo guardar el diseño en el servidor.",
+        errorMessage(error, "No se pudo guardar el diseño."),
       );
     } finally {
       setIsAdding(false);
@@ -454,7 +455,7 @@ export default function PersonalizadorPage() {
 
           <div className="ow-customizer-trust">
             <ShieldCheck size={17} />
-            <p>Al finalizar la compra el stock y el precio se validan en el servidor antes de crear el pedido.</p>
+            <p>Vas a ver el precio final antes de confirmar tu pedido.</p>
           </div>
         </section>
       </div>

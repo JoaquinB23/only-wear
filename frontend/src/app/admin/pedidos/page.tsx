@@ -3,7 +3,7 @@
 import { artworkStyle, shirtImage, shirtTones } from "@/lib/shirt-preview";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Check, Clock3, LoaderCircle, PackageCheck, Truck, X } from "lucide-react";
+import { ArrowRight, Check, Clock3, LoaderCircle, MapPin, PackageCheck, Truck, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/api-errors";
@@ -146,7 +146,7 @@ export default function AdminOrdersPage() {
         <div>
           <span className="ow-eyebrow ow-eyebrow-dark">DE LA TIENDA A SU PUERTA</span>
           <h1>Pedidos</h1>
-          <p>Los pedidos se leen y actualizan en PostgreSQL a través de la API.</p>
+          <p>Revisá cada compra, coordiná la entrega y actualizá su estado.</p>
         </div>
         <div className="ow-orders-total">{orders.length}<span>PEDIDOS</span></div>
       </div>
@@ -184,7 +184,7 @@ export default function AdminOrdersPage() {
 
       <div className="ow-orders-list">
         {isLoading ? (
-          <div className="ow-products-loading"><LoaderCircle className="ow-spin" size={20} /> Cargando pedidos de la base de datos...</div>
+          <div className="ow-products-loading"><LoaderCircle className="ow-spin" size={20} /> Cargando pedidos...</div>
         ) : filteredOrders.length === 0 ? (
           <div className="ow-empty-state">
             <h3>No hay pedidos en este estado.</h3>
@@ -211,6 +211,11 @@ export default function AdminOrdersPage() {
                     }).format(new Date(order.createdAt))}
                   </span>
                 </div>
+                {order.revisionPago && (
+                  <div className="ow-notice ow-error-notice" role="alert">
+                    <span><strong>Pago a revisar:</strong> {order.revisionPago}</span>
+                  </div>
+                )}
                 <div className="ow-order-card-body">
                   <div className="ow-order-items">
                     <p>
@@ -221,6 +226,11 @@ export default function AdminOrdersPage() {
                     {order.telefonoContacto && (
                       <p>Teléfono de contacto: <a href={`tel:${order.telefonoContacto}`}>{order.telefonoContacto}</a></p>
                     )}
+                    <p>
+                      <MapPin size={13} />{" "}
+                      {order.tipoEntrega === "ENVIO_EN_EL_DIA" ? "Envío en el día" : "Encuentro local"}
+                      {order.direccionEntrega && `: ${order.direccionEntrega}`}
+                    </p>
                     <span className="ow-table-label">ARTÍCULOS</span>
                     {order.items.map((item) => (
                       <div className="ow-order-item" key={item.id}>

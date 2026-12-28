@@ -102,7 +102,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className="ow-admin-sidebar-bottom">
           <div className="ow-sidebar-note">
             <span className="ow-sidebar-note-dot" />
-            <span>Panel conectado<br /><strong>Datos en PostgreSQL</strong></span>
+            <span>Estudio<br /><strong>Only Wear</strong></span>
           </div>
           <Link href="/catalogo" className="ow-back-store">
             <Store size={17} />

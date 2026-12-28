@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Heart, ShieldCheck, Truck } from "lucide-react";
 import { formatARS } from "@/components/admin-shell";
 import { toStoreProduct, type CatalogProduct } from "@/lib/catalog-products";
+import { ZONA_NOMBRE } from "@/lib/checkout-rules";
+import { errorMessage } from "@/lib/api-errors";
 import { apiService } from "@/services/api";
 import { useCartStore } from "@/store/cart-store";
 
@@ -42,7 +44,7 @@ export default function ProductDetailPage() {
         setProduct(products.map(toStoreProduct).find((item) => productSlug(item.name) === productId) ?? null);
       }
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "No se pudo conectar con el catálogo.");
+      setLoadError(errorMessage(error, "No se pudo conectar con el catálogo."));
     } finally {
       setIsLoading(false);
     }
@@ -60,7 +62,7 @@ export default function ProductDetailPage() {
     return (
       <div className="ow-store ow-empty-state">
         <h3>No pudimos cargar este producto.</h3>
-        <p>Revisá que la API y PostgreSQL estén iniciados. {loadError}</p>
+        <p>{loadError}</p>
         <button type="button" onClick={() => void loadProduct()}>Reintentar</button>
       </div>
     );
@@ -144,7 +146,7 @@ export default function ProductDetailPage() {
           {message && <p className="ow-detail-feedback" role="status"><Check size={16} />{message}</p>}
 
           <div className="ow-detail-perks">
-            <div><Truck size={18} /><span>Envíos a todo el país</span></div>
+            <div><Truck size={18} /><span>Entregas en {ZONA_NOMBRE}</span></div>
             <div><ShieldCheck size={18} /><span>Calidad que perdura</span></div>
             <div><Heart size={18} /><span>Diseñado con intención</span></div>
           </div>
