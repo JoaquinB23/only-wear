@@ -47,7 +47,7 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 
 - El rol `VENDEDOR` existe en el enum `Rol` para cumplir RNF-05, pero no tiene permisos ni pantallas propias.
 - No hay recuperación de contraseña ni verificación de email.
-- No hay integración con un servicio de email o notificaciones.
+- Los mails de pedidos usan Resend y requieren un dominio verificado.
 - No hay panel de reportes ni exportación de pedidos.
 
 ## Preparación de la exposición

@@ -144,6 +144,9 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `FRONTEND_URL` | URL del frontend usada en las `back_urls` de Mercado Pago. Por defecto `http://localhost:3002`. |
 | `API_PUBLIC_URL` | URL pública del backend para que Mercado Pago envíe el webhook (`/payments/webhook`). Si falta, no se registra `notification_url` y queda la sincronización manual. |
 | `CLOUDINARY_URL` | Credencial de Cloudinary (`cloudinary://api_key:api_secret@cloud_name`). Si falta, las imágenes se guardan en `backend/uploads`. |
+| `RESEND_API_KEY` | Clave de Resend para los mails al cliente. Si falta, la venta sigue y el panel avisa que el mail no salió. |
+| `MAIL_FROM` | Remitente de los mails, con un dominio verificado en Resend. |
+| `MAIL_REPLY_TO` | Casilla que recibe las respuestas de los clientes (opcional). |
 | `ADMIN_EMAIL` | Email del administrador que crea `npm run db:seed`. |
 | `ADMIN_PASSWORD` | Contraseña propia del administrador para `npm run db:seed` (mínimo 12 caracteres; no se acepta el placeholder). |
 | `ADMIN_NOMBRE` | Nombre visible del administrador creado por el seed. |
@@ -228,6 +231,7 @@ Las posiciones se expresan en porcentaje (0 a 100) y la escala entre `0.5` y `1.
 | `GET` | `/orders/mine` | Requiere JWT. Lista los pedidos del usuario autenticado, del más reciente al más viejo. |
 | `GET` | `/orders/:id` | Requiere JWT. Devuelve el pedido si pertenece al usuario o si quien consulta es administrador. |
 | `PATCH` | `/orders/:id/status` | Solo administrador. Cambia el estado del pedido según las transiciones permitidas. Rechaza `CANCELADO` con `409`. |
+| `POST` | `/orders/:id/mail` | Solo administrador. Envía al cliente el mail del estado actual. |
 | `POST` | `/orders/:id/revision-resuelta` | Solo administrador. Marca como atendido un pago a revisar; conserva la nota. |
 | `POST` | `/orders/:id/cancel` | Requiere JWT. El dueño o un administrador cancela un pedido `PENDIENTE`; devuelve el stock y responde `409` si el pedido ya no está pendiente. |
 

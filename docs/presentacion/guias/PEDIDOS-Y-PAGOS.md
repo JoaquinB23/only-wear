@@ -30,6 +30,12 @@ CANCELADO     → (final)
 - RN-04: un pedido no puede pasar a `ENVIADO` desde `PENDIENTE`. Solo se permite desde `PAGADO` o `EN_PRODUCCION`.
 - `POST /orders/:id/cancel` es la única vía para llegar a `CANCELADO`. Solo funciona desde `PENDIENTE`; si el pedido ya se pagó hace falta un reembolso manual (fuera del alcance v1).
 
+## Mails al cliente
+
+`MailService` envía un mail con Resend al recibir el pedido, al acreditarse el pago y en cada cambio de estado desde el panel. Los pedidos en efectivo se avisan al crearse; los de Mercado Pago, cuando existe el primer link de pago. Las cancelaciones no envían mail.
+
+Si el envío falla, el pedido avanza igual. `ultimoMailEstado` guarda el último estado avisado y `POST /orders/:id/mail` permite enviarlo de nuevo.
+
 ## Cancelación y stock
 
 `POST /orders/:id/cancel` (dueño o administrador):
@@ -145,6 +151,7 @@ Los updates usan `updateMany` con el estado esperado en el `where`, así dos not
 | `20261101094336_pedido_cancelado` | Agrega `CANCELADO` al enum `EstadoPedido`. |
 | `20261101144823_mp_preferencia_revision` | Agrega `mpPreferenceId`, `mpPreferenceExpiresAt` y `revisionPago` a `Pedido`. |
 | `20261228190000_revision_pago_resuelta` | Agrega `revisionResueltaAt` a `Pedido`. |
+| `20261228220000_ultimo_mail_pedido` | Agrega `ultimoMailEstado` a `Pedido`. |
 
 Al desplegar en cualquier entorno hay que aplicar las migraciones antes de arrancar la API:
 
