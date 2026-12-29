@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Limite } from '../common/limite';
 import { CreatePreferenceDto } from './dto/create-preference.dto';
 import { PaymentsService } from './payments.service';
 
@@ -27,6 +28,7 @@ export class PaymentsController {
 
   // Devuelve el link de Checkout Pro al que hay que redirigir al cliente
   @Post('preference')
+  @Limite(20, 10)
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   crearPreferencia(

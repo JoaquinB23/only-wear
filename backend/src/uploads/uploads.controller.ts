@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Limite } from '../common/limite';
 import {
   MAX_UPLOAD_BYTES,
   UploadsService,
@@ -25,6 +26,7 @@ export class UploadsController {
   }
 
   @Post()
+  @Limite(30, 10)
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),

@@ -10,6 +10,7 @@ import {
   CreditCard,
   LoaderCircle,
   MapPin,
+  MessageCircle,
   PackageCheck,
   ShoppingBag,
   Truck,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
+import { whatsappNegocio } from "@/lib/whatsapp";
 import { errorMessage } from "@/lib/api-errors";
 import { apiService, getPublicImageUrl } from "@/services/api";
 import type { EstadoPedido, Pedido } from "@/types";
@@ -302,6 +304,12 @@ export default function MisPedidosPage() {
                     <MapPin size={13} /> Entrega: {order.direccionEntrega}
                   </p>
                 )}
+                <p className="ow-order-address">
+                  <MessageCircle size={13} />
+                  <a href={whatsappNegocio(`Hola, tengo una consulta sobre mi pedido #${order.id.slice(0, 8)}.`)} target="_blank" rel="noreferrer">
+                    Consultar por WhatsApp
+                  </a>
+                </p>
               </article>
             );
           })

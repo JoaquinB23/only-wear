@@ -170,7 +170,7 @@ async function createCheckout(token, talleProductoId, { metodoPago = "EFECTIVO",
       ],
       metodoPago,
       tipoEntrega: "ENCUENTRO_LOCAL",
-      localidad: "Resistencia",
+      localidad: "Resistencia", telefonoContacto: "3624123456",
     },
   });
 }
@@ -330,7 +330,7 @@ async function main() {
     { method: "PATCH", route: "/catalog/:id", path: `/catalog/${matrixProduct.id}`, kind: "admin", expected: [200], body: { descripcion: "Smoke actualizado" } },
     { method: "DELETE", route: "/catalog/:productId/talles/:sizeId", path: null, kind: "admin", expected: [200, 204], dependsOn: "matrixSize" },
     { method: "DELETE", route: "/catalog/:id", path: `/catalog/${matrixProduct.id}`, kind: "admin", expected: [200] },
-    { method: "POST", route: "/checkout", path: "/checkout", kind: "jwt", expected: [400], body: { items: [], metodoPago: "EFECTIVO", tipoEntrega: "ENCUENTRO_LOCAL", localidad: "Resistencia" } },
+    { method: "POST", route: "/checkout", path: "/checkout", kind: "jwt", expected: [400], body: { items: [], metodoPago: "EFECTIVO", tipoEntrega: "ENCUENTRO_LOCAL", localidad: "Resistencia", telefonoContacto: "3624123456" } },
     { method: "GET", route: "/orders", path: "/orders", kind: "admin", expected: [200] },
     { method: "GET", route: "/orders/mine", path: "/orders/mine", kind: "jwt", expected: [200] },
     { method: "GET", route: "/orders/:id", path: `/orders/${cashOrder.id}`, kind: "jwt", expected: [200] },
@@ -481,7 +481,7 @@ async function main() {
         ],
         metodoPago: "EFECTIVO",
         tipoEntrega: "ENCUENTRO_LOCAL",
-        localidad: "Resistencia",
+        localidad: "Resistencia", telefonoContacto: "3624123456",
       },
     });
     record(
@@ -500,7 +500,7 @@ async function main() {
       items: [{ tipo: "PERSONALIZADO", disenioPersonalizadoId: designA.id, cantidad: 1 }],
       metodoPago: "EFECTIVO",
       tipoEntrega: "ENCUENTRO_LOCAL",
-      localidad: "Resistencia",
+      localidad: "Resistencia", telefonoContacto: "3624123456",
     },
   });
   record("IDOR usar diseño A en checkout B", "POST", "/checkout", "CLIENTE B", 404, useForeignDesign);
@@ -610,7 +610,7 @@ async function main() {
       items: [{ tipo: "CATALOGO", talleProductoId: normalSize.id, cantidad: 1 }],
       metodoPago: "EFECTIVO",
       tipoEntrega: "ENCUENTRO_LOCAL",
-      localidad: "Buenos Aires",
+      localidad: "Buenos Aires", telefonoContacto: "3624123456",
     },
   });
   record("Localidad fuera de zona", "POST", "/checkout", "CLIENTE A", 400, outOfZone);

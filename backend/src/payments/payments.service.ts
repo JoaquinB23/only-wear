@@ -12,6 +12,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { EstadoPedido, MetodoPago } from '@prisma/client';
 import { MercadoPagoConfig, Payment, Preference } from 'mercadopago';
 import type { PreferenceRequest } from 'mercadopago/dist/clients/preference/commonTypes';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { restaurarStock } from '../orders/order-stock';
 
@@ -37,7 +38,10 @@ export class PaymentsService {
   private mpClient?: MercadoPagoConfig;
   private avisoFirmaSinSecret = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+  ) {}
 
   // Se crea recién al usarlo: así el backend arranca aunque MP_ACCESS_TOKEN esté vacío.
   private get mp(): MercadoPagoConfig {
@@ -175,6 +179,9 @@ export class PaymentsService {
         'El pedido cambió de estado mientras se iniciaba el pago. Recargalo e intentá de nuevo.',
       );
     }
+
+    // Solo con el primer link: un reintento de pago no repite el mail.
+    if (!pedido.mpPreferenceId) void this.mail.notificarPedido(pedido.id);
 
     return {
       pedidoId: pedido.id,
@@ -489,7 +496,10 @@ export class PaymentsService {
       where: { id: pedido.id, estado: EstadoPedido.PENDIENTE },
       data: { estado: EstadoPedido.PAGADO, mpPaymentId: paymentId },
     });
-    if (pagado.count > 0) return;
+    if (pagado.count > 0) {
+      void this.mail.notificarPedido(pedido.id);
+      return;
+    }
 
     // El pedido cambió en el medio (por ejemplo, lo cancelaron): se vuelve a leer
     // para que el pago quede registrado según su estado actual.

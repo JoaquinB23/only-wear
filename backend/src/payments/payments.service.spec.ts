@@ -9,6 +9,7 @@ import {
 import { jest } from '@jest/globals';
 import { createHmac } from 'node:crypto';
 import { EstadoPedido, MetodoPago, TipoItem } from '@prisma/client';
+import type { MailService } from '../mail/mail.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
 interface PreferenceRequest {
@@ -94,6 +95,7 @@ describe('PaymentsService', () => {
     },
     $transaction: jest.fn(),
   };
+  const mail = { notificarPedido: jest.fn() };
   let service: InstanceType<typeof PaymentsService>;
   const envOriginal = {
     token: process.env.MP_ACCESS_TOKEN,
@@ -114,7 +116,10 @@ describe('PaymentsService', () => {
     prisma.talleProducto.findMany.mockResolvedValue([]);
     prisma.pedido.updateMany.mockResolvedValue({ count: 1 });
     prisma.talleProducto.updateMany.mockResolvedValue({ count: 1 });
-    service = new PaymentsService(prisma as unknown as PrismaService);
+    service = new PaymentsService(
+      prisma as unknown as PrismaService,
+      mail as unknown as MailService,
+    );
   });
 
   afterAll(() => {
@@ -170,6 +175,7 @@ describe('PaymentsService', () => {
           mpPreferenceExpiresAt: new Date(hasta),
         },
       });
+      expect(mail.notificarPedido).toHaveBeenCalledTimes(1);
       expect(result).toMatchObject({
         pedidoId: 'pedido-1',
         preferenceId: 'pref-1',
@@ -206,6 +212,7 @@ describe('PaymentsService', () => {
       expect(preferenceUpdate).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'pref-vieja' }),
       );
+      expect(mail.notificarPedido).not.toHaveBeenCalled();
       expect(preferenceCreate).toHaveBeenCalledTimes(1);
     });
 
@@ -337,6 +344,7 @@ describe('PaymentsService', () => {
         where: { id: 'pedido-1', estado: EstadoPedido.PENDIENTE },
         data: { estado: EstadoPedido.PAGADO, mpPaymentId: '123' },
       });
+      expect(mail.notificarPedido).toHaveBeenCalledWith('pedido-1');
       expect(result).toEqual({
         pedidoId: 'pedido-1',
         estado: EstadoPedido.PAGADO,
@@ -361,6 +369,7 @@ describe('PaymentsService', () => {
       await service.sincronizarPago('123', 'usuario-1');
 
       expect(prisma.pedido.updateMany).not.toHaveBeenCalled();
+      expect(mail.notificarPedido).not.toHaveBeenCalled();
     });
 
     it('is a no-op for a repeated payment on a cancelled order (no new review)', async () => {

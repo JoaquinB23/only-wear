@@ -138,6 +138,7 @@ export interface Pedido {
   mpPaymentId?: string | null;
   mpPreferenceId?: string | null;
   mpPreferenceExpiresAt?: string | null;
+  ultimoMailEstado?: EstadoPedido | null;
   revisionPago?: string | null;
   revisionResueltaAt?: string | null;
 }
@@ -148,6 +149,8 @@ export interface AuthUser {
   email: string;
   nombre?: string | null;
   rol: Rol;
+  /** Lo informa /auth/me: tiene que confirmar el correo para comprar. */
+  debeVerificarEmail?: boolean;
 }
 
 export interface AuthResponse {
@@ -180,7 +183,7 @@ export interface CreateCheckoutDto {
   tipoEntrega: TipoEntrega;
   localidad: string;
   direccion?: string;
-  telefonoContacto?: string;
+  telefonoContacto: string;
 }
 
 export interface PreferenceResponse {

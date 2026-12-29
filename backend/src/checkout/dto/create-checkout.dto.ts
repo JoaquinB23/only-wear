@@ -55,8 +55,8 @@ export class CreateCheckoutDto {
   @IsString()
   direccion?: string;
 
-  @IsOptional()
+  // Obligatorio: la entrega se coordina por teléfono o WhatsApp.
   @Transform(({ value }) => typeof value === 'string' ? value.replace(/[\s().-]/g, '') : value)
-  @Matches(/^\+?\d{7,15}$/, { message: 'Revisá el teléfono de contacto. Ingresá entre 7 y 15 dígitos, con el código de área.' })
-  telefonoContacto?: string;
+  @Matches(/^\+?\d{10,15}$/, { message: 'Ingresá un teléfono de contacto con el código de área, por ejemplo 362 412-3456.' })
+  telefonoContacto: string;
 }

@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
+import { Limite } from '../common/limite';
 import { CreateDisenioDto } from './dto/create-disenio.dto';
 import { DiseniosService } from './disenios.service';
 
@@ -22,6 +23,7 @@ export class DiseniosController {
   constructor(private readonly diseniosService: DiseniosService) {}
 
   @Post()
+  @Limite(30, 10)
   create(
     @Req() req: AuthenticatedRequest,
     @Body() dto: CreateDisenioDto,

@@ -160,6 +160,15 @@
   font-size: 11px;
 }
 
+.ow-footer-inner > a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 7px;
+  color: var(--ow-ink);
+  font-size: 12px;
+}
+
 .ow-footer-inner > span {
   font-size: 9px;
   letter-spacing: 1.7px;
@@ -4224,6 +4233,13 @@
   border-top: 1px solid var(--ow-line);
 }
 
+.ow-auth-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .ow-auth-footer a {
   color: var(--ow-muted);
   font-size: 11px;
@@ -4367,6 +4383,15 @@
 
 .ow-checkout-login .ow-primary-button {
   margin-top: 8px;
+}
+
+.ow-checkout-login .ow-auth-actions {
+  align-items: stretch;
+  margin-top: 8px;
+}
+
+.ow-checkout-login .ow-auth-actions .ow-primary-button {
+  margin-top: 0;
 }
 
 .ow-checkout-form-card .ow-product-form {

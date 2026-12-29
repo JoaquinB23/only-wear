@@ -132,6 +132,27 @@ export class ApiService {
     return result;
   }
 
+  async verificarCuenta(token: string): Promise<void> {
+    await this.request("/auth/verificar", { method: "POST", body: JSON.stringify({ token }) });
+  }
+
+  async reenviarVerificacion(): Promise<{ enviado: boolean }> {
+    return this.request("/auth/verificar/reenviar", { method: "POST" });
+  }
+
+  async recuperarCuenta(email: string): Promise<void> {
+    await this.request("/auth/recuperar", { method: "POST", body: JSON.stringify({ email }) });
+  }
+
+  async restablecerPassword(token: string, password: string): Promise<AuthResponse> {
+    const result = await this.request<AuthResponse>("/auth/restablecer", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    });
+    setToken(result.access_token);
+    return result;
+  }
+
   // Datos frescos del usuario autenticado, incluido su rol actual
   async me(): Promise<AuthUser> {
     return this.request<AuthUser>("/auth/me");
@@ -289,6 +310,10 @@ export class ApiService {
       method: "PATCH",
       body: JSON.stringify(dto),
     });
+  }
+
+  async reenviarMailPedido(id: string): Promise<Pedido> {
+    return this.request<Pedido>(`/orders/${id}/mail`, { method: "POST" });
   }
 
   async resolverRevisionPago(id: string): Promise<Pedido> {
