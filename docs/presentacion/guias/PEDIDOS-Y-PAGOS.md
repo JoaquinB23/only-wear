@@ -36,6 +36,10 @@ CANCELADO     → (final)
 
 Si el envío falla, el pedido avanza igual. `ultimoMailEstado` guarda el último estado avisado y `POST /orders/:id/mail` permite enviarlo de nuevo.
 
+## Arrepentimiento
+
+El botón de arrepentimiento está al pie de todas las páginas y no pide sesión. Entrega un código en el momento y la solicitud aparece arriba de los pedidos en el panel. No cancela ni reembolsa: el administrador coordina la devolución, reintegra el dinero desde Mercado Pago y marca la solicitud como resuelta. El stock devuelto se ajusta a mano en Productos.
+
 ## Cancelación y stock
 
 `POST /orders/:id/cancel` (dueño o administrador):
@@ -152,6 +156,7 @@ Los updates usan `updateMany` con el estado esperado en el `where`, así dos not
 | `20261101144823_mp_preferencia_revision` | Agrega `mpPreferenceId`, `mpPreferenceExpiresAt` y `revisionPago` a `Pedido`. |
 | `20261228190000_revision_pago_resuelta` | Agrega `revisionResueltaAt` a `Pedido`. |
 | `20261228220000_ultimo_mail_pedido` | Agrega `ultimoMailEstado` a `Pedido`. |
+| `20261229180000_arrepentimientos` | Crea la tabla `Arrepentimiento`. |
 
 Al desplegar en cualquier entorno hay que aplicar las migraciones antes de arrancar la API:
 
