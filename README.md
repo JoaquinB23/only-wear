@@ -144,7 +144,7 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `FRONTEND_URL` | URL del frontend usada en las `back_urls` de Mercado Pago. Por defecto `http://localhost:3002`. |
 | `API_PUBLIC_URL` | URL pública del backend para que Mercado Pago envíe el webhook (`/payments/webhook`). Si falta, no se registra `notification_url` y queda la sincronización manual. |
 | `CLOUDINARY_URL` | Credencial de Cloudinary (`cloudinary://api_key:api_secret@cloud_name`). Si falta, las imágenes se guardan en `backend/uploads`. |
-| `RESEND_API_KEY` | Clave de Resend para los mails al cliente. Si falta, la venta sigue y el panel avisa que el mail no salió. |
+| `RESEND_API_KEY` | Clave de Resend para los mails al cliente. Si falta, la venta sigue y el panel avisa que el mail no salió. Con `RESEND_API_KEY` y `MAIL_FROM` cargadas, los clientes deben confirmar su correo para comprar; `scripts/smoke.mjs` y `compra-mixta.mjs` necesitan una API sin esas variables. |
 | `MAIL_FROM` | Remitente de los mails, con un dominio verificado en Resend. |
 | `MAIL_REPLY_TO` | Casilla que recibe las respuestas de los clientes (opcional). |
 | `ADMIN_EMAIL` | Email del administrador que crea `npm run db:seed`. |
@@ -190,7 +190,11 @@ La API corre por defecto en el puerto `3001`. En entornos distintos de producci�
 | `GET` | `/` | Verifica la API y devuelve un saludo. |
 | `POST` | `/auth/register` | Registra un usuario. Recibe `email`, `password` (mínimo 8 caracteres) y `nombre` opcional; devuelve `access_token` y `usuario` (incluido el rol). |
 | `POST` | `/auth/login` | Inicia sesión con `email` y `password`; devuelve `access_token` y `usuario`. |
-| `GET` | `/auth/me` | Requiere JWT. Devuelve los datos actuales del usuario autenticado, incluido su rol. |
+| `GET` | `/auth/me` | Requiere JWT. Devuelve los datos actuales del usuario autenticado, incluido su rol, y `debeVerificarEmail`. |
+| `POST` | `/auth/verificar` | Confirma el correo con el `token` del mail (vence en 48 horas). |
+| `POST` | `/auth/verificar/reenviar` | Requiere JWT. Reenvía el mail de verificación (uno por minuto). |
+| `POST` | `/auth/recuperar` | Recibe `email` y manda el enlace de recuperación. Responde igual si la cuenta no existe. |
+| `POST` | `/auth/restablecer` | Cambia la contraseña con el `token` del mail (1 hora, un solo uso) y cierra las sesiones anteriores. |
 
 ### Catálogo
 

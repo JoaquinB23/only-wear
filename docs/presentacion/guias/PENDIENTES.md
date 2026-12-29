@@ -46,7 +46,7 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 ## Alcance v1
 
 - El rol `VENDEDOR` existe en el enum `Rol` para cumplir RNF-05, pero no tiene permisos ni pantallas propias.
-- No hay recuperación de contraseña ni verificación de email.
+- La verificación de correo y la recuperación de contraseña dependen del envío de mails: sin Resend configurado, no se exige verificar y no se puede recuperar la cuenta.
 - Los mails de pedidos usan Resend y requieren un dominio verificado.
 - No hay panel de reportes ni exportación de pedidos.
 
