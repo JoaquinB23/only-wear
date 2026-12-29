@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, LoaderCircle, LogOut, ShieldCheck, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { VerificarCorreo } from "@/components/verificar-correo";
 import { errorMessage } from "@/lib/api-errors";
 import { ApiError, apiService } from "@/services/api";
 
@@ -45,7 +46,8 @@ export default function LoginPage() {
   function nextPath(): string {
     if (typeof window === "undefined") return "/";
     const next = new URLSearchParams(window.location.search).get("next");
-    return next && next.startsWith("/") ? next : "/";
+    // Solo rutas internas: "//otro-sitio" también empieza con "/".
+    return next && /^\/(?![/\\])/.test(next) ? next : "/";
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -128,6 +130,8 @@ export default function LoginPage() {
               {successMsg}
             </p>
           )}
+
+          {user.debeVerificarEmail && <VerificarCorreo />}
 
           <div className="ow-auth-actions">
             {isAdmin ? (
@@ -236,6 +240,7 @@ export default function LoginPage() {
         </form>
 
         <div className="ow-auth-footer">
+          {mode === "login" && <Link href="/recuperar">¿Olvidaste tu contraseña?</Link>}
           <Link href="/catalogo">← Volver al catálogo</Link>
         </div>
       </section>

@@ -149,6 +149,8 @@ export interface AuthUser {
   email: string;
   nombre?: string | null;
   rol: Rol;
+  /** Lo informa /auth/me: tiene que confirmar el correo para comprar. */
+  debeVerificarEmail?: boolean;
 }
 
 export interface AuthResponse {

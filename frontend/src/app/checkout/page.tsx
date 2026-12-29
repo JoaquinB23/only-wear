@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, LockKeyhole, ShoppingBag } from "lucide-react";
+import { VerificarCorreo } from "@/components/verificar-correo";
+import { useAuth } from "@/hooks/useAuth";
 import { ZONA_NOMBRE, estaEnZona, validarEntregaYPago } from "@/lib/checkout-rules";
 import { errorMessage } from "@/lib/api-errors";
 import { ApiError, apiService, clearToken, getToken } from "@/services/api";
@@ -21,6 +23,7 @@ export default function CheckoutPage() {
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
 
+  const { user, refresh } = useAuth();
   const [hasSession, setHasSession] = useState(false);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("MERCADO_PAGO");
   const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>("ENCUENTRO_LOCAL");
@@ -125,6 +128,12 @@ export default function CheckoutPage() {
         clearToken();
         setHasSession(false);
       }
+      if (error instanceof ApiError && error.status === 403) {
+        // Falta confirmar el correo: refrescar la cuenta muestra el aviso.
+        setErrorMsg(error.message);
+        void refresh();
+        return;
+      }
       setErrorMsg(errorMessage(error, "No se pudo crear el pedido."));
     } finally {
       setIsSubmitting(false);
@@ -215,6 +224,8 @@ export default function CheckoutPage() {
                   Ingresar o registrarme <ArrowRight size={16} />
                 </Link>
               </div>
+            ) : user?.debeVerificarEmail ? (
+              <VerificarCorreo />
             ) : (
               <form className="ow-product-form" onSubmit={(event) => void handleSubmit(event)}>
                 <h2>Datos de entrega y pago</h2>
