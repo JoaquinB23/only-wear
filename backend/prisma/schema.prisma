@@ -24,6 +24,10 @@ model Usuario {
   pedidos   Pedido[]
   disenios  DisenioPersonalizado[]
   createdAt DateTime @default(now())
+
+  emailVerificadoAt  DateTime?
+  ultimoMailCuentaAt DateTime? // espera mínima entre mails de verificación o recuperación
+  sesionesDesde      DateTime? // al cambiar la contraseña, invalida los JWT anteriores
 }
 
 // RF-01/03: catálogo de remeras de feria

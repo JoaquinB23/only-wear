@@ -35,7 +35,7 @@ describe('CheckoutService', () => {
   const prisma = {
     $transaction: jest.fn(),
   };
-  const mail = { notificarPedido: jest.fn() };
+  const mail = { configurado: false, notificarPedido: jest.fn() };
   let service: CheckoutService;
 
   function dto(items: CreateCheckoutDto['items']): CreateCheckoutDto {
@@ -113,6 +113,22 @@ describe('CheckoutService', () => {
         total: new Prisma.Decimal(50000),
       }),
     });
+  });
+
+  it('requires a verified email once mails are configured', async () => {
+    const prismaMock = prisma as unknown as { usuario?: { findUnique: jest.Mock } };
+    prismaMock.usuario = { findUnique: jest.fn(async () => ({ emailVerificadoAt: null })) };
+    mail.configurado = true;
+    try {
+      await expect(
+        service.crearPedido('usuario-1', dto([
+          { tipo: TipoItem.PERSONALIZADO, disenioPersonalizadoId: 'disenio-1', cantidad: 1 },
+        ])),
+      ).rejects.toThrow('Confirmá tu correo antes de comprar');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    } finally {
+      mail.configurado = false;
+    }
   });
 
   it('sends the received mail right away only for cash orders', async () => {

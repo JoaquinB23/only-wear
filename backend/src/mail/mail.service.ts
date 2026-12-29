@@ -7,6 +7,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Mail } from './layout';
+import { armarMailCuenta, type AvisoCuenta } from './plantilla-cuenta';
 import { armarMailPedido, PEDIDO_MAIL_INCLUDE } from './plantilla-pedido';
 
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -17,6 +19,20 @@ export class MailService {
   private readonly logger = new Logger(MailService.name);
 
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Sin Resend configurado no se puede exigir que los clientes verifiquen su correo. */
+  get configurado(): boolean {
+    return Boolean(process.env.RESEND_API_KEY?.trim() && process.env.MAIL_FROM?.trim());
+  }
+
+  /** Mail con el enlace para verificar la cuenta o cambiar la contraseña. */
+  async enviarMailCuenta(
+    aviso: AvisoCuenta,
+    usuario: { email: string; nombre: string | null },
+    token: string,
+  ): Promise<void> {
+    await this.enviar(usuario.email, armarMailCuenta(aviso, usuario.nombre, token, this.frontendUrl));
+  }
 
   /** Aviso automático. Nunca lanza: un mail que falla no frena la venta. */
   async notificarPedido(pedidoId: string): Promise<void> {
@@ -35,7 +51,7 @@ export class MailService {
     });
     if (!pedido) throw new NotFoundException(`No se encontró el pedido ${pedidoId}.`);
 
-    const mail = armarMailPedido(pedido, process.env.FRONTEND_URL ?? 'http://localhost:3002');
+    const mail = armarMailPedido(pedido, this.frontendUrl);
     if (!mail) throw new ConflictException('Los pedidos cancelados no tienen un mail para enviar.');
 
     await this.enviar(pedido.usuario.email, mail);
@@ -46,10 +62,11 @@ export class MailService {
     });
   }
 
-  private async enviar(
-    destinatario: string,
-    mail: { asunto: string; html: string; texto: string },
-  ): Promise<void> {
+  private get frontendUrl(): string {
+    return process.env.FRONTEND_URL ?? 'http://localhost:3002';
+  }
+
+  private async enviar(destinatario: string, mail: Mail): Promise<void> {
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const remitente = process.env.MAIL_FROM?.trim();
     if (!apiKey || !remitente) {

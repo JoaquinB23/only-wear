@@ -1,4 +1,5 @@
 import { EstadoPedido, MetodoPago, type Prisma, TipoEntrega } from '@prisma/client';
+import { envolver, escapar, type Mail, saludar } from './layout';
 
 export const PEDIDO_MAIL_INCLUDE = {
   usuario: { select: { email: true, nombre: true } },
@@ -17,14 +18,6 @@ const pesos = new Intl.NumberFormat('es-AR', {
   currency: 'ARS',
   maximumFractionDigits: 0,
 });
-
-function escapar(texto: string): string {
-  return texto
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 function mensaje(pedido: PedidoMail): { titulo: string; detalle: string } | null {
   const conEnvio = pedido.tipoEntrega === TipoEntrega.ENVIO_EN_EL_DIA;
@@ -66,13 +59,12 @@ function mensaje(pedido: PedidoMail): { titulo: string; detalle: string } | null
 export function armarMailPedido(
   pedido: PedidoMail,
   frontendUrl: string,
-): { asunto: string; html: string; texto: string } | null {
+): Mail | null {
   const contenido = mensaje(pedido);
   if (!contenido) return null;
 
   const numero = `#${pedido.id.slice(0, 8)}`;
-  const nombre = pedido.usuario.nombre?.trim();
-  const saludo = nombre ? `Hola, ${nombre}:` : 'Hola:';
+  const saludo = saludar(pedido.usuario.nombre);
   const items = pedido.items.map((item) => {
     const prenda = item.talleProducto?.producto.nombre ?? 'Remera personalizada';
     const talle = item.talleProducto?.talle ?? item.disenioPersonalizado?.talle;
@@ -110,22 +102,15 @@ export function armarMailPedido(
       `Ver mis pedidos: ${enlace}`,
       'Only Wear · Resistencia, Chaco',
     ].join('\n\n'),
-    html: `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
-<body style="margin:0;padding:24px 12px;background:#f1f1ee;color:#171916;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
-<table role="presentation" width="100%" style="max-width:560px;margin:0 auto;border-collapse:collapse;background:#ffffff">
-<tr><td style="padding:20px 28px;background:#111311;color:#a6ff3d;font-size:20px;font-weight:bold">ONLY WEAR</td></tr>
-<tr><td style="padding:28px">
-<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${contenido.titulo}</h1>
-<p style="margin:0 0 8px">${escapar(saludo)}</p>
+    html: envolver(
+      contenido.titulo,
+      `<p style="margin:0 0 8px">${escapar(saludo)}</p>
 <p style="margin:0 0 24px">${contenido.detalle}</p>
 <p style="margin:0 0 4px;font-weight:bold">Pedido ${numero}</p>
 <table width="100%" style="border-collapse:collapse;font-size:15px">${filas}
 <tr><td style="padding:12px 0;font-weight:bold">Total</td><td style="padding:12px 0;font-weight:bold;text-align:right">${total}</td></tr></table>
-<p style="margin:8px 0 24px;font-size:15px">${escapar(entrega)}</p>
-<a href="${escapar(enlace)}" style="display:inline-block;padding:12px 20px;background:#a6ff3d;color:#111311;font-weight:bold;text-decoration:none">Ver mis pedidos</a>
-</td></tr>
-<tr><td style="padding:16px 28px;border-top:1px solid #e4e4e0;color:#5c5f58;font-size:13px">Only Wear · Resistencia, Chaco</td></tr>
-</table></body></html>`,
+<p style="margin:8px 0 24px;font-size:15px">${escapar(entrega)}</p>`,
+      { texto: 'Ver mis pedidos', enlace },
+    ),
   };
 }

@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
+import { RecuperarDto, RestablecerDto, VerificarDto } from './dto/cuenta.dto';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -19,6 +20,32 @@ export class AuthController {
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post('verificar')
+  @HttpCode(200)
+  verificar(@Body() dto: VerificarDto) {
+    return this.authService.verificar(dto.token);
+  }
+
+  @Post('verificar/reenviar')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  reenviarVerificacion(@Req() req: AuthenticatedRequest) {
+    return this.authService.reenviarVerificacion(req.user.userId);
+  }
+
+  @Post('recuperar')
+  @HttpCode(200)
+  recuperar(@Body() dto: RecuperarDto) {
+    return this.authService.recuperar(dto.email);
+  }
+
+  @Post('restablecer')
+  @HttpCode(200)
+  restablecer(@Body() dto: RestablecerDto) {
+    return this.authService.restablecer(dto);
   }
 
   @Get('me')

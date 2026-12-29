@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { MetodoPago, Prisma, TipoEntrega, TipoItem } from '@prisma/client';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -22,6 +22,7 @@ export class CheckoutService {
 
   async crearPedido(usuarioId: string, dto: CreateCheckoutDto) {
     this.validarEntregaYPago(dto);
+    await this.validarCuenta(usuarioId);
 
     const direccionEntrega = [dto.direccion?.trim(), dto.localidad.trim()]
       .filter(Boolean)
@@ -129,6 +130,18 @@ export class CheckoutService {
       void this.mail.notificarPedido(creado.id);
     }
     return creado;
+  }
+
+  // Los avisos del pedido van por mail: el correo tiene que ser del comprador.
+  private async validarCuenta(usuarioId: string) {
+    if (!this.mail.configurado) return;
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id: usuarioId },
+      select: { emailVerificadoAt: true },
+    });
+    if (!usuario?.emailVerificadoAt) {
+      throw new ForbiddenException('Confirmá tu correo antes de comprar. Te enviamos un enlace por mail.');
+    }
   }
 
   // La zona de cobertura rige para toda venta; RN-02 y RN-03 suman sus condiciones.

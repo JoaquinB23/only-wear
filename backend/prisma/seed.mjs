@@ -36,12 +36,13 @@ try {
   const usuario = await prisma.usuario.upsert({
     where: { email },
     // Si el usuario ya existe solo se promueve a administrador: no se pisa su contraseña.
-    update: { rol: 'ADMINISTRADOR', nombre },
+    update: { rol: 'ADMINISTRADOR', nombre, emailVerificadoAt: new Date() },
     create: {
       email,
       password: passwordHash,
       nombre,
       rol: 'ADMINISTRADOR',
+      emailVerificadoAt: new Date(),
     },
   });
 

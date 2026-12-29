@@ -10,6 +10,7 @@ import { CatalogController } from '../catalog/catalog.controller';
 import { CatalogService } from '../catalog/catalog.service';
 import { OrdersController } from '../orders/orders.controller';
 import { OrdersService } from '../orders/orders.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { RolesGuard } from './guards/roles.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
@@ -32,25 +33,29 @@ describe('Seguridad de endpoints (roles)', () => {
     cancelar: jest.fn(),
   };
 
+  // La sesión consulta la cuenta: el rol sale de la base, no del token.
+  const cuentas = new Map<string, { id: string; email: string; rol: Rol; sesionesDesde: Date | null }>();
+  const prisma = {
+    usuario: { findUnique: async ({ where }: { where: { id: string } }) => cuentas.get(where.id) ?? null },
+  };
+  function crearToken(rol: Rol, email: string) {
+    const id = randomUUID();
+    cuentas.set(id, { id, email, rol, sesionesDesde: null });
+    return { id, token: jwt.sign({ sub: id, email, rol }) };
+  }
+
   beforeAll(async () => {
     process.env.JWT_SECRET = JWT_SECRET;
     jwt = new JwtService({ secret: JWT_SECRET });
-    clientToken = jwt.sign({
-      sub: randomUUID(),
-      email: 'cliente@onlywear.local',
-      rol: Rol.CLIENTE,
-    });
-    adminToken = jwt.sign({
-      sub: randomUUID(),
-      email: 'admin@onlywear.local',
-      rol: Rol.ADMINISTRADOR,
-    });
+    clientToken = crearToken(Rol.CLIENTE, 'cliente@onlywear.local').token;
+    adminToken = crearToken(Rol.ADMINISTRADOR, 'admin@onlywear.local').token;
 
     const moduleRef = await Test.createTestingModule({
       controllers: [CatalogController, OrdersController],
       providers: [
         { provide: CatalogService, useValue: catalogService },
         { provide: OrdersService, useValue: ordersService },
+        { provide: PrismaService, useValue: prisma },
         JwtStrategy,
         RolesGuard,
       ],
@@ -130,6 +135,21 @@ describe('Seguridad de endpoints (roles)', () => {
   it('un administrador recibe 200 en /catalog/admin', async () => {
     await get('/catalog/admin', adminToken).expect(200);
     expect(catalogService.findAllForAdmin).toHaveBeenCalled();
+  });
+
+  it('un administrador degradado pierde el acceso aunque su token diga lo contrario', async () => {
+    const { id, token } = crearToken(Rol.ADMINISTRADOR, 'ex@onlywear.local');
+    cuentas.get(id)!.rol = Rol.CLIENTE;
+    await get('/catalog/admin', token).expect(403);
+  });
+
+  it('rechaza sesiones anteriores al cambio de contraseña y cuentas borradas', async () => {
+    const { id, token } = crearToken(Rol.CLIENTE, 'otro@onlywear.local');
+    await get('/orders/mine', token).expect(200);
+    cuentas.get(id)!.sesionesDesde = new Date(Date.now() + 5000);
+    await get('/orders/mine', token).expect(401);
+    cuentas.delete(id);
+    await get('/orders/mine', token).expect(401);
   });
 
   it('un cliente no puede crear productos', async () => {
