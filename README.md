@@ -199,6 +199,14 @@ Las rutas de cuenta, compra, pago, diseños y subida de imágenes tienen un lím
 | `POST` | `/auth/recuperar` | Recibe `email` y manda el enlace de recuperación. Responde igual si la cuenta no existe. |
 | `POST` | `/auth/restablecer` | Cambia la contraseña con el `token` del mail (1 hora, un solo uso) y cierra las sesiones anteriores. |
 
+### Arrepentimiento
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/arrepentimientos` | Público. Recibe `email` y, si se quiere, `numeroPedido` y `comentario`; devuelve el `codigo` de la solicitud. |
+| `GET` | `/arrepentimientos` | Solo administrador. Lista las solicitudes, primero las pendientes. |
+| `POST` | `/arrepentimientos/:id/resolver` | Solo administrador. Marca la solicitud como resuelta. |
+
 ### Catálogo
 
 | Método | Ruta | Descripción |

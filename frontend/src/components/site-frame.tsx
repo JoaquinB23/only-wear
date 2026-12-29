@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, MessageCircle, X } from "lucide-react";
 import { SiteCart } from "@/components/site-cart";
 import { useAuth } from "@/hooks/useAuth";
+import { MOSTRAR_LEGALES } from "@/lib/negocio";
 import { whatsappNegocio } from "@/lib/whatsapp";
 
 export function SiteFrame({ children }: { children: React.ReactNode }) {
@@ -151,9 +152,18 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
               reservados.
             </p>
           </div>
-          <a href={whatsappNegocio()} target="_blank" rel="noreferrer">
-            <MessageCircle size={15} /> Escribinos por WhatsApp
-          </a>
+          <nav aria-label="Ayuda y condiciones">
+            <Link href="/arrepentimiento" className="ow-outline-button">BOTÓN DE ARREPENTIMIENTO</Link>
+            <a href={whatsappNegocio()} target="_blank" rel="noreferrer">
+              <MessageCircle size={15} /> Escribinos por WhatsApp
+            </a>
+            {MOSTRAR_LEGALES && (
+              <>
+                <Link href="/terminos">Términos y condiciones</Link>
+                <Link href="/privacidad">Privacidad</Link>
+              </>
+            )}
+          </nav>
           <span>RESISTENCIA, CHACO, ARGENTINA</span>
         </div>
       </footer>

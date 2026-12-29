@@ -160,7 +160,45 @@
   font-size: 11px;
 }
 
-.ow-footer-inner > a {
+.ow-footer-inner > nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+}
+
+.ow-legal {
+  max-width: 760px;
+  padding: 56px 0 80px;
+  line-height: 1.7;
+}
+
+.ow-legal h1 {
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.ow-legal h2 {
+  margin: 34px 0 8px;
+  font-size: 20px;
+}
+
+.ow-legal p,
+.ow-legal li {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.ow-legal a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.ow-legal mark {
+  padding: 1px 4px;
+}
+
+.ow-footer-inner > nav > a:not(.ow-outline-button) {
   display: inline-flex;
   min-height: 24px;
   align-items: center;

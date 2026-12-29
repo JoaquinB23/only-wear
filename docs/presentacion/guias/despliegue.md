@@ -15,6 +15,20 @@ Usá la rama `codex/documentacion-entrega` de GitHub en ambos proveedores. El en
 2. Seleccioná la rama de presentación como Production Branch en la configuración de Git/entornos del proyecto. Configurá `NEXT_PUBLIC_API_URL` con el origen HTTPS de la API antes de compilar. Usá `npm ci` y `npm run build`. Un cambio de URL requiere un build nuevo.
 3. Copiá el dominio estable de la tienda a `FRONTEND_URL` y `CORS_ORIGINS` en Railway y aplicá los cambios. En Mercado Pago Developers, entorno **Prueba**, registrá el evento Pagos en `https://<dominio-api>/payments/webhook`. Usá en Railway la firma de esa configuración.
 
+## Dominio propio
+
+La API sigue en su dirección de Railway: el dominio es solo para la tienda y los mails.
+
+1. **Mails:** en Resend, agregá el dominio y cargá en su DNS los registros que indica. Cuando figure verificado, definí `RESEND_API_KEY`, `MAIL_FROM` y, si querés recibir respuestas, `MAIL_REPLY_TO` en Railway. Desde ese momento los clientes tienen que confirmar su correo para comprar.
+2. **Tienda (opcional):** en Vercel, abrí Settings → Domains, agregá el dominio y cargá los registros que indica. Cuando funcione:
+   - En Vercel, definí `NEXT_PUBLIC_SITE_URL` con `https://<dominio>` y volvé a desplegar.
+   - En Railway, cambiá `FRONTEND_URL` a `https://<dominio>` y sumalo a `CORS_ORIGINS`, separado por coma, sin sacar el de Vercel.
+3. Probá un registro, un cambio de contraseña y una compra desde el dominio nuevo.
+
+## Textos legales
+
+Los términos y la política de privacidad no aparecen en producción hasta completar todos los datos de `frontend/src/lib/negocio.ts`. Las vistas previas de Vercel los muestran con los faltantes marcados. Antes de publicarlos los tiene que revisar alguien con conocimiento legal.
+
 ## Verificación antes de la defensa
 
 Abrí la tienda desde una red externa. Comprobá catálogo y login, generá una sugerencia de descripción, subí una estampa y verificá color y talle desde el pedido. En una compra sandbox, comprobá el retorno al dominio de la tienda y la coincidencia de total, estado e ID de pago entre el panel y Mercado Pago. Después de redesplegar la API, abrí ese pedido otra vez y comprobá que la imagen siga disponible desde Cloudinary.

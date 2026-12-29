@@ -11,6 +11,11 @@
 const nextConfig = {
   // Evita que Next infiera una raíz distinta por lockfiles ajenos al proyecto.
   outputFileTracingRoot: __dirname,
+  // Las vistas previas de Vercel muestran los textos legales aunque falten datos.
+  env: {
+    NEXT_PUBLIC_VER_BORRADORES:
+      process.env.NEXT_PUBLIC_VER_BORRADORES || (process.env.VERCEL_ENV === 'preview' ? '1' : ''),
+  },
 };
 
 module.exports = nextConfig;

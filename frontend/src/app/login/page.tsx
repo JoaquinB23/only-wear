@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, LoaderCircle, LogOut, ShieldCheck, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { VerificarCorreo } from "@/components/verificar-correo";
+import { MOSTRAR_LEGALES } from "@/lib/negocio";
 import { errorMessage } from "@/lib/api-errors";
 import { ApiError, apiService } from "@/services/api";
 
@@ -228,6 +229,15 @@ export default function LoginPage() {
               autoComplete={mode === "login" ? "current-password" : "new-password"}
             />
           </label>
+
+          {mode === "register" && MOSTRAR_LEGALES && (
+              <p className="ow-form-note">
+                <span>
+                  Al crear la cuenta, aceptás los <Link href="/terminos">términos</Link> y la{" "}
+                  <Link href="/privacidad">política de privacidad</Link>.
+                </span>
+              </p>
+            )}
 
           <button type="submit" className="ow-primary-button" disabled={isLoading}>
             {isLoading ? <LoaderCircle className="ow-spin" size={16} /> : <ArrowRight size={16} />}

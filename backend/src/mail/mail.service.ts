@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Mail } from './layout';
+import { armarMailArrepentimiento } from './plantilla-arrepentimiento';
 import { armarMailCuenta, type AvisoCuenta } from './plantilla-cuenta';
 import { armarMailPedido, PEDIDO_MAIL_INCLUDE } from './plantilla-pedido';
 
@@ -32,6 +33,10 @@ export class MailService {
     token: string,
   ): Promise<void> {
     await this.enviar(usuario.email, armarMailCuenta(aviso, usuario.nombre, token, this.frontendUrl));
+  }
+
+  async enviarMailArrepentimiento(email: string, codigo: string): Promise<void> {
+    await this.enviar(email, armarMailArrepentimiento(codigo, this.frontendUrl));
   }
 
   /** Aviso automático. Nunca lanza: un mail que falla no frena la venta. */

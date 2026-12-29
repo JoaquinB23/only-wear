@@ -49,6 +49,7 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 - La verificación de correo y la recuperación de contraseña dependen del envío de mails: sin Resend configurado, no se exige verificar y no se puede recuperar la cuenta.
 - Los mails de pedidos usan Resend y requieren un dominio verificado.
 - Las imágenes subidas son públicas para quien tenga su dirección, que incluye un identificador aleatorio.
+- Faltan los datos del negocio y la revisión legal para publicar los términos y la política de privacidad.
 - No hay panel de reportes ni exportación de pedidos.
 
 ## Preparación de la exposición
