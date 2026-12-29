@@ -35,3 +35,6 @@ pnpm-debug.log*
 Thumbs.db
 
 *.tsconfig.build.tsbuildinfo
+
+# Copias de la base: tienen datos personales de clientes
+respaldos/
