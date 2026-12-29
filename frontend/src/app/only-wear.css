@@ -160,6 +160,15 @@
   font-size: 11px;
 }
 
+.ow-footer-inner > a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 7px;
+  color: var(--ow-ink);
+  font-size: 12px;
+}
+
 .ow-footer-inner > span {
   font-size: 9px;
   letter-spacing: 1.7px;
