@@ -48,6 +48,7 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 - El rol `VENDEDOR` existe en el enum `Rol` para cumplir RNF-05, pero no tiene permisos ni pantallas propias.
 - La verificación de correo y la recuperación de contraseña dependen del envío de mails: sin Resend configurado, no se exige verificar y no se puede recuperar la cuenta.
 - Los mails de pedidos usan Resend y requieren un dominio verificado.
+- Las imágenes subidas son públicas para quien tenga su dirección, que incluye un identificador aleatorio.
 - No hay panel de reportes ni exportación de pedidos.
 
 ## Preparación de la exposición
@@ -58,6 +59,7 @@ Este archivo lista lo que queda fuera del alcance implementado, lo que falta pro
 ## Deuda técnica y registros históricos
 
 - Swagger UI está disponible en /api fuera de producción.
+- `scripts/smoke.mjs` marca fallas en "Checkout con stock insuficiente" y "10 checkouts concurrentes" porque la primera prueba gasta la única unidad de la segunda. El 29/12/2026 se comprobó aparte que 10 compras simultáneas venden una sola unidad.
 - **No hay tests end-to-end automatizados.** El script `npm run test:e2e` existe, pero no hay una suite que recorra catálogo → personalizador → carrito → login → checkout → pedido en admin. El flujo se validó manualmente en navegador el 11/11/2026; queda automatizarlo.
 - **Contenido de la home resuelto.** La home usa `GET /catalog`, muestra solo productos visibles con stock y tiene estados de carga, error y catálogo vacío. Las imágenes remotas de Unsplash se reemplazaron por archivos locales y las del catálogo.
 - **Andamiaje demo eliminado.** `demo-store.ts` y sus funciones se borraron; los tipos que se usaban pasaron a `lib/catalog-products.ts`. No queda la palabra “demo” en `frontend/src`.

@@ -136,6 +136,7 @@ Se puede usar Docker Compose solo para PostgreSQL y ejecutar frontend y backend 
 | `DATABASE_URL` | URL de conexión de Prisma a PostgreSQL. Compose la configura para el contenedor del backend; para una ejecución local del backend debe definirse en `backend/.env`. |
 | `JWT_SECRET` | Secreto usado para firmar y verificar tokens JWT. En producción es obligatorio, debe tener al menos 32 caracteres y no puede ser el placeholder. |
 | `NEXT_PUBLIC_API_URL` | URL base de la API para el frontend. Compose usa `http://localhost:3001`. |
+| `NEXT_PUBLIC_SITE_URL` | URL pública de la tienda para la vista previa al compartir. Por defecto `https://only-wear.vercel.app`. |
 | `CORS_ORIGINS` | Lista de orígenes permitidos por CORS, separados por coma. Por defecto `http://localhost:3002,http://127.0.0.1:3002`. |
 | `ZONA_COBERTURA_FILE` | Ruta opcional al JSON de zona de cobertura. Compose usa `/shared/zona-cobertura.json`; en local se resuelve `shared/zona-cobertura.json` desde `backend/`. |
 | `MP_ACCESS_TOKEN` | Access token de Mercado Pago (sandbox o producción). Sin este valor, los endpoints de pago devuelven un error controlado (`503`). |
@@ -182,6 +183,8 @@ El comando agrega tres productos ficticios (`Remera Vintage`, `Remera Verde` y `
 ## API REST
 
 La API corre por defecto en el puerto `3001`. En entornos distintos de producción, la documentación interactiva Swagger UI está disponible en <http://localhost:3001/api> e incluye autenticación Bearer. En producción no se monta.
+
+Las rutas de cuenta, compra, pago, diseños y subida de imágenes tienen un límite de intentos (`@Limite` en `backend/src/common/limite.ts`) y responden `429` al superarlo. El contador vive en memoria: sirve para una sola instancia de la API.
 
 ### General y autenticación
 
@@ -292,7 +295,7 @@ Los detalles de estados, errores y casos no cubiertos están en `docs/presentaci
 
 El 12/11/2026, `npm audit --omit=dev` encontró 9 vulnerabilidades en dependencias de producción del backend. Se ejecutó `npm audit fix` sin `--force`; después, la auditoría de producción quedó en 0 vulnerabilidades.
 
-La auditoría completa del backend todavía reporta 25 vulnerabilidades, todas en dependencias de desarrollo: 6 low, 17 moderate y 2 high. `deepmerge`, `glob` y `minimatch` llegan por la cadena de Jest 30/`ts-jest`; npm solo ofrece corregirlos con `--force`, que bajaría Jest a 25.1.0. `tmp` y `undici` llegan por `@nestjs/mau` → `inquirer`; npm propone bajar `@nestjs/mau` a 0.0.6 con `--force`. No se aplicaron esos downgrades porque cambian versiones mayores y pueden romper las herramientas de desarrollo.
+Al 29/12/2026, `npm audit --omit=dev` no reporta vulnerabilidades en las dependencias de producción del frontend y reporta 4 altas en el backend. Las 4 llegan por la herramienta `prisma` (`effect` y `mysql2`), que solo corre las migraciones contra PostgreSQL; corregirlas exige Prisma 8, una versión mayor. Las de desarrollo llegan por Jest y `@nestjs/mau` en el backend y por `jsdom` en el frontend.
 
 ## Documentación
 

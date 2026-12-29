@@ -20,6 +20,8 @@ El plan y los requerimientos originales están enlazados en docs/README.md. El 2
 ## Zona de venta
 Desde el 28/12/2026 toda compra exige una localidad dentro de la zona de cobertura, sin importar el método de pago ni el tipo de entrega. El backend responde `400` fuera de la zona.
 
+Desde el 29/12/2026 el teléfono de contacto, con código de área, también es obligatorio en toda compra.
+
 ## RN-02 · Efectivo
 El pago `EFECTIVO` solo se acepta con `tipoEntrega = ENCUENTRO_LOCAL` y localidad dentro de la zona de cobertura. Si no, el backend responde `400`.
 
