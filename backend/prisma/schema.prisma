@@ -143,6 +143,20 @@ model Pedido {
   // queda registrado para revisión y reembolso manual.
   revisionPago          String?
   revisionResueltaAt    DateTime? // El administrador ya revisó o reembolsó ese pago.
+  arrepentimientos      Arrepentimiento[]
+}
+
+// Solicitudes del botón de arrepentimiento. El pedido se vincula solo si coincide con el correo.
+model Arrepentimiento {
+  id           String    @id @default(uuid())
+  codigo       String    @unique
+  email        String
+  numeroPedido String?
+  comentario   String?
+  pedido       Pedido?   @relation(fields: [pedidoId], references: [id])
+  pedidoId     String?
+  createdAt    DateTime  @default(now())
+  resueltoAt   DateTime?
 }
 
 enum TipoItem {
