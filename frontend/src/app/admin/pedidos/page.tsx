@@ -4,6 +4,7 @@ import { artworkStyle, shirtImage, shirtTones } from "@/lib/shirt-preview";
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, LoaderCircle, Mail, MapPin, PackageCheck, Truck, X } from "lucide-react";
+import { AdminArrepentimientos } from "@/components/admin-arrepentimientos";
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
 import { whatsappCliente } from "@/lib/whatsapp";
@@ -198,6 +199,8 @@ export default function AdminOrdersPage() {
           <button type="button" onClick={() => void loadOrders()}>Reintentar</button>
         </div>
       )}
+
+      <AdminArrepentimientos />
 
       <div className="ow-order-filters" role="group" aria-label="Filtrar pedidos por estado">
         {statuses.map((status) => (

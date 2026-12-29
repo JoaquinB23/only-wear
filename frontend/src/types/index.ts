@@ -153,6 +153,17 @@ export interface AuthUser {
   debeVerificarEmail?: boolean;
 }
 
+export interface Arrepentimiento {
+  id: string;
+  codigo: string;
+  email: string;
+  numeroPedido: string | null;
+  comentario: string | null;
+  createdAt: string;
+  resueltoAt: string | null;
+  pedido: Pick<Pedido, "id" | "estado" | "metodoPago" | "total"> | null;
+}
+
 export interface AuthResponse {
   access_token: string;
   usuario: AuthUser;

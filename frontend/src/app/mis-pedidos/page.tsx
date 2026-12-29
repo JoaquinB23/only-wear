@@ -309,6 +309,9 @@ export default function MisPedidosPage() {
                   <a href={whatsappNegocio(`Hola, tengo una consulta sobre mi pedido #${order.id.slice(0, 8)}.`)} target="_blank" rel="noreferrer">
                     Consultar por WhatsApp
                   </a>
+                  {order.estado !== "PENDIENTE" && order.estado !== "CANCELADO" && (
+                    <Link href={`/arrepentimiento?pedido=${order.id.slice(0, 8)}`}>Arrepentirme de esta compra</Link>
+                  )}
                 </p>
               </article>
             );

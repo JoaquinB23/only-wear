@@ -1,4 +1,5 @@
 import type {
+  Arrepentimiento,
   AuthResponse,
   AuthUser,
   CreateCatalogDto,
@@ -151,6 +152,19 @@ export class ApiService {
     });
     setToken(result.access_token);
     return result;
+  }
+
+  // Arrepentimiento: la solicitud es pública; la gestión, del administrador.
+  async crearArrepentimiento(dto: { email: string; numeroPedido: string; comentario: string }): Promise<{ codigo: string }> {
+    return this.request("/arrepentimientos", { method: "POST", body: JSON.stringify(dto) });
+  }
+
+  async getArrepentimientos(): Promise<Arrepentimiento[]> {
+    return this.request<Arrepentimiento[]>("/arrepentimientos");
+  }
+
+  async resolverArrepentimiento(id: string): Promise<void> {
+    await this.request(`/arrepentimientos/${id}/resolver`, { method: "POST" });
   }
 
   // Datos frescos del usuario autenticado, incluido su rol actual
