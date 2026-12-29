@@ -66,6 +66,7 @@ try {
   await page.goto("/checkout");
   await page.getByLabel("Método de pago").selectOption("EFECTIVO");
   await page.getByLabel("Localidad").fill("Resistencia");
+  await page.getByLabel("Teléfono de contacto").fill("362 412-3456");
   const [checkout] = await Promise.all([
     page.waitForResponse(r => r.url() === api + "/checkout" && r.request().method() === "POST"),
     page.getByRole("button", { name: "Confirmar pedido en efectivo" }).click(),

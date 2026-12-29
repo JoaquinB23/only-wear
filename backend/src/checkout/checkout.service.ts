@@ -110,7 +110,7 @@ export class CheckoutService {
           metodoPago: dto.metodoPago,
           tipoEntrega: dto.tipoEntrega,
           direccionEntrega,
-          telefonoContacto: dto.telefonoContacto ?? null,
+          telefonoContacto: dto.telefonoContacto,
           total,
         },
       });

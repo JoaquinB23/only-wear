@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, LockKeyhole, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, LockKeyhole, MessageCircle, ShoppingBag } from "lucide-react";
 import { VerificarCorreo } from "@/components/verificar-correo";
 import { useAuth } from "@/hooks/useAuth";
 import { ZONA_NOMBRE, estaEnZona, validarEntregaYPago } from "@/lib/checkout-rules";
+import { whatsappNegocio } from "@/lib/whatsapp";
 import { errorMessage } from "@/lib/api-errors";
 import { ApiError, apiService, clearToken, getToken } from "@/services/api";
 import { useCartStore } from "@/store/cart-store";
@@ -83,8 +84,8 @@ export default function CheckoutPage() {
     }
 
     const telefonoContacto = telefono.replace(/[\s().-]/g, "");
-    if (telefono.trim() && !/^\+?\d{7,15}$/.test(telefonoContacto)) {
-      setErrorMsg("Revisá el teléfono de contacto. Ingresá entre 7 y 15 dígitos, con el código de área.");
+    if (!/^\+?\d{10,15}$/.test(telefonoContacto)) {
+      setErrorMsg("Ingresá un teléfono de contacto con el código de área, por ejemplo 362 412-3456.");
       return;
     }
     setIsSubmitting(true);
@@ -106,7 +107,7 @@ export default function CheckoutPage() {
         metodoPago,
         tipoEntrega,
         localidad: localidad.trim(),
-        ...(telefonoContacto ? { telefonoContacto } : {}),
+        telefonoContacto,
         ...(direccion.trim() ? { direccion: direccion.trim() } : {}),
       });
 
@@ -152,8 +153,16 @@ export default function CheckoutPage() {
             pago en efectivo y la entrega.
           </p>
           <div className="ow-auth-actions">
-            <Link href="/catalogo" className="ow-primary-button">
-              Seguir comprando <ArrowRight size={16} />
+            <a
+              className="ow-primary-button"
+              href={whatsappNegocio(`Hola, hice el pedido #${createdOrder.id.slice(0, 8)} y quiero coordinar el pago y la entrega.`)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle size={16} /> Coordinar por WhatsApp
+            </a>
+            <Link href="/catalogo" className="ow-outline-button">
+              Seguir comprando
             </Link>
             <Link href="/" className="ow-outline-button">
               Volver al inicio
@@ -268,13 +277,14 @@ export default function CheckoutPage() {
                 </label>
 
                 <label>
-                  Teléfono de contacto (opcional)
+                  Teléfono de contacto
                   <input
                     type="tel"
+                    required
                     autoComplete="tel"
                     value={telefono}
                     onChange={(event) => setTelefono(event.target.value)}
-                    placeholder="Ej. +54 9 362 123 4567"
+                    placeholder="Ej. 362 412-3456"
                   />
                 </label>
 

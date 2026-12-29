@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, LoaderCircle, Mail, MapPin, PackageCheck, Truck, X } from "lucide-react";
 import { AdminShell, formatARS } from "@/components/admin-shell";
 import { useAuth } from "@/hooks/useAuth";
+import { whatsappCliente } from "@/lib/whatsapp";
 import { errorMessage } from "@/lib/api-errors";
 import { apiService, getPublicImageUrl } from "@/services/api";
 import type { DisenioPersonalizado, EstadoPedido, Pedido, PedidoAdmin } from "@/types";
@@ -224,6 +225,10 @@ export default function AdminOrdersPage() {
           filteredOrders.map((order) => {
             const StatusIcon = statusIcons[order.estado];
             const nextStatus = nextStatusMap[order.estado];
+            const whatsapp = order.telefonoContacto && whatsappCliente(
+              order.telefonoContacto,
+              `Hola, te escribimos de Only Wear por tu pedido #${order.id.slice(0, 8)}.`,
+            );
             return (
               <article className="ow-order-card" key={order.id}>
                 <div className="ow-order-card-top">
@@ -261,6 +266,9 @@ export default function AdminOrdersPage() {
                     </p>
                     {order.telefonoContacto && (
                       <p>Teléfono de contacto: <a href={`tel:${order.telefonoContacto}`}>{order.telefonoContacto}</a></p>
+                    )}
+                    {whatsapp && (
+                      <p><a href={whatsapp} target="_blank" rel="noreferrer">Escribir al cliente por WhatsApp</a></p>
                     )}
                     <p>
                       <MapPin size={13} />{" "}

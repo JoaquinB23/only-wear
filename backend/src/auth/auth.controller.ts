@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Limite } from '../common/limite';
 import { AuthService } from './auth.service';
 import { RecuperarDto, RestablecerDto, VerificarDto } from './dto/cuenta.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -13,16 +14,19 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
+  @Limite(10, 10)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
   @Post('login')
+  @Limite(10, 5)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
 
   @Post('verificar')
+  @Limite(20, 10)
   @HttpCode(200)
   verificar(@Body() dto: VerificarDto) {
     return this.authService.verificar(dto.token);
@@ -37,12 +41,14 @@ export class AuthController {
   }
 
   @Post('recuperar')
+  @Limite(5, 10)
   @HttpCode(200)
   recuperar(@Body() dto: RecuperarDto) {
     return this.authService.recuperar(dto.email);
   }
 
   @Post('restablecer')
+  @Limite(10, 10)
   @HttpCode(200)
   restablecer(@Body() dto: RestablecerDto) {
     return this.authService.restablecer(dto);

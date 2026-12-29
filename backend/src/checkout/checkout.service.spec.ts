@@ -44,6 +44,7 @@ describe('CheckoutService', () => {
       metodoPago: MetodoPago.MERCADO_PAGO,
       tipoEntrega: TipoEntrega.ENCUENTRO_LOCAL,
       localidad: 'Resistencia',
+      telefonoContacto: '3624123456',
     };
   }
 

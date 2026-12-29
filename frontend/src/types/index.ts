@@ -183,7 +183,7 @@ export interface CreateCheckoutDto {
   tipoEntrega: TipoEntrega;
   localidad: string;
   direccion?: string;
-  telefonoContacto?: string;
+  telefonoContacto: string;
 }
 
 export interface PreferenceResponse {
